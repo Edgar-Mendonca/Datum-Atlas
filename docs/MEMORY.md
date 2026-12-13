@@ -679,7 +679,7 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 - Found: Home leads with 11 module cards and puts starting below the fold; the module switch is hidden; eight modules show the Select module's ribbon commands (Design Goal on the Tensile page); pages have no order or state; 13 icons stand for several things, all in one hard-coded tint; no hints, status in words, ribbon collapse or aria labels.
 - Wrote [PLAN-0.8.md](PLAN-0.8.md): five small UI releases (0.3.26 Home, 0.3.27 find your way, 0.3.28 icons, 0.3.29 guidance, 0.3.30 access), Heat treatment after them; seven questions. Nothing built yet.
 - Built 0.3.26 (Home): sections as in Plan and Mesh; nine examples open their own page and press its example button (one place for each example); a start of the page that fits 1280×720; the File bar clamps to the window height as Plan 0.11.29. Found while testing: starting a selection from Home stayed on the page that was open before (now always Charts).
-- Released 0.3.26.
+- Released 0.3.26 (second run: the Windows runner no longer has `unzip`; release.yml now unpacks the embedded Python with 7-Zip, PowerShell as fallback). New advisories fixed on the way: calamine 0.38 → 0.40 (damaged .xls/.xlsb/.ods), serde_json, url, cookie. The newer clippy wanted an allow on `xrd::solve6`. A fresh container needs the GTK/WebKit dev packages and `cargo install cargo-deny`.
 
 ## 5. Known limits and next steps
 
