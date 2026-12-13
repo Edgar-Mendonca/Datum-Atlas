@@ -77,7 +77,7 @@ const op = o => ask("apply", { op: o }).then(r => { if (r.err) throw new Error(r
   const esc = async () => { await p.keyboard.press("Escape"); await wait(200); };
 
   // 1. Home (File › Home).
-  await shot("home", [[".tiles.mods", 1], [".home .tiles", 2, 1], ["text:Add a material", 3], [".bs aside", 4, 0, "in"]]);
+  await shot("home", [[".home .starts", 1], [".home .areas", 2], [".home .hsec .tiles", 3], [".bs aside", 4, 0, "in"]]);
 
   // A project: a light, stiff beam, three materials to compare, an eco audit with two options, a cast part.
   await ask("new_project", { template: "beam" });

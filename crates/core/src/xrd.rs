@@ -205,6 +205,7 @@ fn fit_pv(x: &[f64], y: &[f64], p0: [f64; 6]) -> ([f64; 6], bool) {
     (p, ok && p[1] > 0.0)
 }
 
+#[allow(clippy::needless_range_loop)] // row i is written while row c is read
 fn solve6(mut a: [[f64; 6]; 6], mut b: [f64; 6]) -> Option<[f64; 6]> {
     for c in 0..6 {
         let r = (c..6).max_by(|&i, &j| a[i][c].abs().total_cmp(&a[j][c].abs()))?;

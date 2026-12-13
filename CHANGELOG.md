@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.3.26 — 2026-12-13
+
+The first of five releases that make the window clearer: a Home page in sections, the way the other Datum apps now open.
+
+**Home**
+- **Start** with three actions at the top: New selection (a property chart of every material), Open a project, Import materials from a spreadsheet.
+- **Modules** in three areas, each with one line on what it is for: choosing materials (Library, Select, Eco, Make), lab and test data (Testing, Microstructure, Corrosion) and research (Crystal, Diffraction, EBSD, DIC). Heat treatment shows as planned, with its version.
+- **Templates**: the six design problems, with smaller pictures.
+- **Examples**: made-up data for nine lab and research pages (tensile tests, hardness, fatigue and creep, a micrograph, oxidation kinetics, an X-ray pattern, a crystal structure, an EBSD map, a strain map, strain by grain), with chips to filter them; each opens its page with the example added.
+- **Recent** projects as cards: name, folder and when they were saved.
+- Starting a selection from Home now always lands on its chart, whatever page was open.
+
+**File page**
+- **Guide** has moved to the File page bar, beside the Roadmap.
+- The bar fits any window height: its buttons, text and icons scale down on short screens instead of scrolling.
+
+**Roadmap**
+- Four more window releases follow: 0.3.27 find your way (modules always in the sidebar, pages as numbered steps, each module's own ribbon), 0.3.28 icons, 0.3.29 guidance, 0.3.30 access. Heat treatment and phase diagrams move to 0.3.31.
+
+**Security**
+- The spreadsheet reader is updated: a damaged .xls, .xlsb or .ods file now gives an error instead of stopping the app. Small fixes in the JSON, web-address and cookie libraries.
+
+**Checked**
+- UI tests: the sections and their order, the three start actions, every module once in its area, a module tile opening its first page, the example chips, all nine examples opening their pages with data, the empty Recent text, the File page bar and the whole start of Home at 1280×720, New selection landing on the chart.
+
 ## 0.3.25 — 2026-11-19
 
 Diffraction can now say which phases are in your sample: phase identification against the Crystallography Open Database, with rough phase fractions.

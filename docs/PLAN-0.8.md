@@ -55,7 +55,20 @@ Then **0.3.31 Heat treatment and phase diagrams** (was 0.3.26), and the rest of 
 
 **Size:** about one session each; 0.3.27 is the largest (the sidebar and a ribbon tab per module touch every page).
 
-## 6. Questions
+## 6. Answers (2026-12-13)
+
+The user: "UI first, go with your recommendations, start 0.3.26 Home". So:
+1. The five UI releases first; Heat treatment moves to 0.3.31 and the rest of the roadmap keeps its numbers after it.
+2. Modules always visible in the sidebar, numbered steps under the open one (0.3.27).
+3. Home in the order Start, Modules, Templates, Examples, Recent.
+4. Plan's theme-variable icon scheme with the colour meanings in §5 (0.3.28).
+5. "Grading" is read as a graded look (strong and light buttons, steps that turn green when done), not colour gradients; to confirm when the user sees 0.3.27.
+6. Hints and a walk-through per module (0.3.29); Plan's Help › Tutorial later if wanted.
+7. Nothing more for now.
+
+Built in 0.3.26: filter chips sit on Examples (by area), where there are enough items to filter; the seven design problems need none. Guide and Roadmap join the File page bar, as in Plan 0.11.23.
+
+## 7. The questions as asked
 
 1. **Order**: do the five UI releases first and move Heat treatment to 0.3.31? (Recommended: yes; new modules will then be built in the new shape.)
 2. **Navigation**: modules always visible in the sidebar with numbered steps under the open one (recommended), or keep the module switch and add Mesh's separate steps bar?

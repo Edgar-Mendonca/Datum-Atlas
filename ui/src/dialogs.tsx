@@ -29,7 +29,7 @@ export const gettingStarted = () => openDialog(() => (
       <h4>5 · Check its life and how to make it</h4>
       <ul><li>The <b>Eco audit</b> adds up energy and CO₂ from making the material to the end of the product's life, and names the phase that matters most. <b>Greener substitutes</b> finds materials that do the same job with less CO₂.</li>
         <li><b>Process selection</b> keeps the processes that can make your part from your material, says why the others cannot, and draws the cost per part against batch size.</li></ul>
-      <p class="muted">Start from File › Home: “Light, stiff beam” sets up steps 2–4 for you. Planned features are shown dimmed; Help › Roadmap says when each arrives.</p>
+      <p class="muted">Start from File › Home: the “Light, stiff beam” template sets up steps 2–4 for you, and Examples try the other modules with made-up data. Planned features are shown dimmed; Help › Roadmap says when each arrives.</p>
     </div>
   </Dialog>
 ));

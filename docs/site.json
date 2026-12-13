@@ -59,9 +59,41 @@
   ],
   "roadmap": [
     {
-      "v": "0.3.26",
-      "title": "Heat treatment and phase diagrams",
+      "v": "0.3.27",
+      "title": "Find your way",
       "when": "Next",
+      "items": [
+        "Modules always in the sidebar with the open module's pages as numbered steps (done, to do, what is missing); each module's own ribbon commands."
+      ]
+    },
+    {
+      "v": "0.3.28",
+      "title": "Icons",
+      "when": "Soon",
+      "items": [
+        "Two-tone icons that follow the theme; one icon for each module and page."
+      ]
+    },
+    {
+      "v": "0.3.29",
+      "title": "Guidance",
+      "when": "Soon",
+      "items": [
+        "Hint cards, empty pages that offer the first step, a status line in words for each module, Getting Started for each module."
+      ]
+    },
+    {
+      "v": "0.3.30",
+      "title": "Access",
+      "when": "Soon",
+      "items": [
+        "Ribbon collapse, shortcuts in tooltips, keyboard focus and labels, checked on laptop screens."
+      ]
+    },
+    {
+      "v": "0.3.31",
+      "title": "Heat treatment and phase diagrams",
+      "when": "Soon",
       "items": [
         "Hardenability, tempering, welding preheat; binary phase diagrams with the lever rule from published thermodynamic assessments."
       ]

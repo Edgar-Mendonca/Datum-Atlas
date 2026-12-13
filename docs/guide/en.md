@@ -37,10 +37,11 @@ Datum Atlas checks for a new version when it starts. When one is ready, **File �
 
 ![The Home page (File › Home).](img/home.png)
 
-1. **Modules.** A tile per module opens it; **More modules** shows the ones on the way in the roadmap.
-2. **Start a selection.** Each design problem starts a project set up for a classic design: a light, stiff beam; a light, strong tie; a stiff panel; springs; a hot, stiff and light part; leak before break. **Blank selection** starts with one chart and nothing selected.
-3. **Add a material**, the **Guide** and **Open** are here too.
-4. **The File page** also has **New**, **Open**, **Import**, **Save**, **Save As**, **Export**, **Print**, **Roadmap**, **Options** and **Updates**. The arrow at the top goes back to your project.
+1. **Start.** **New selection** opens a property chart of every material, ready for your design goal; **Open…** opens a project; **Import materials…** brings your own materials from a spreadsheet or CSV.
+2. **Modules**, in three areas: choosing materials (Library, Select, Eco, Make), lab and test data (Testing, Microstructure, Corrosion) and research (Crystal, Diffraction, EBSD, DIC). A tile opens its module; a dashed one is planned, with its version (click it for the roadmap).
+3. **Templates.** Each design problem starts a selection set up for a classic design: a light, stiff beam; a light, strong tie; a stiff panel; springs; a hot, stiff and light part; leak before break.
+Below them, **Examples** (made-up data for each lab and research page, filtered by the chips) open their page with the example added, and **Recent** shows the projects you opened or saved last as cards.
+4. **The File page** also has **New**, **Open**, **Import**, **Save**, **Save As**, **Export**, **Print**, the **Guide**, **Roadmap**, **Options** and **Updates**. The arrow at the top goes back to your project.
 
 Projects are saved as `.datlas` files. Your own materials live in a database of their own (`.datdb`), so every project sees them.
 

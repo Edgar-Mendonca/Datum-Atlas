@@ -1,6 +1,8 @@
 // File (backstage): Home with design problems and recent projects, export, print, options, updates.
 import { For, Show, createSignal, createResource, onMount, JSX } from "solid-js";
-import { MODULES, PLANNED } from "./modules";
+import { MODULES, PLANNED, AREAS, EXAMPLES, type Module } from "./modules";
+import { feature } from "./features";
+import type { View } from "./store";
 import { PAPERS, PrintPage } from "./print";
 import { Options, Out } from "./api";
 import { backstage, setBackstage, call, loadOut, out, setOut, opts, setOpts, toast, setThemeRaw, applyTheme, chart, db, show } from "./store";
@@ -12,7 +14,6 @@ import { RoadmapPage } from "./roadmap";
 import { importMaterials } from "./importer";
 import { MiniChart } from "./pages";
 import { exportChart, copyChart } from "./chart";
-import { editMaterial } from "./material";
 
 type Tpl = { id: string; name: string; desc: string; slope: number | null };
 type Info = { current: string; latest: string | null; beta: boolean; available: boolean; notes: string; published: string; url: string | null; sums: string | null; size: number; page: string };
@@ -39,31 +40,63 @@ const md = (s: string) => s.split("\n").map(l => {
   return l.startsWith("## ") ? `<h3>${e.slice(3)}</h3>` : l.startsWith("- ") ? `<li>${e.slice(2)}</li>` : e.trim() ? `<p>${e}</p>` : "";
 }).join("");
 
+/** A Home section: a heading with a rule, an optional control beside it, then its contents. */
+const Section = (p: { t: string; extra?: JSX.Element; children: JSX.Element }) => <section class="hsec"><div class="hhead"><h2>{p.t}</h2>{p.extra}</div>{p.children}</section>;
+
+/** Opens an example: its page, then that page's own example button once the page is there. */
+const openExample = async (v: View, sel: string) => {
+  setBackstage(null); show(v);
+  for (let k = 0; k < 40; k++) { const b = document.querySelector<HTMLButtonElement>(sel); if (b) { b.click(); return; } await new Promise(r => setTimeout(r, 75)); }
+  toast("The example could not be opened on this page.");
+};
+
 const Home = () => {
   const [tpls] = createResource(() => call<Tpl[]>("templates"));
   const [recent] = createResource(() => call<{ path: string; name: string; modified: string }[]>("recent"));
-  const neu = (template: string | null) => loadOut("new_project", { template });
+  const [area, setArea] = createSignal<string>("All");
+  const neu = async (template: string | null) => { await loadOut("new_project", { template }); show("charts"); };
+  const go = (m: Module) => { setBackstage(null); show(m.pages[0][0]); };
+  const folder = (p: string) => p.replace(/[\\/][^\\/]*$/, "");
   return (
     <div class="home">
       <div>
         <h1>Good {new Date().getHours() < 12 ? "morning" : new Date().getHours() < 18 ? "afternoon" : "evening"}</h1>
         <p class="muted">A materials workbench: {db().materials.length} materials, each value with its reference, shared by every module.</p>
-        <h2>Modules</h2>
-        <div class="tiles mods">
-          <For each={MODULES}>{m => <button class="tile" onClick={() => { setBackstage(null); show(m.pages[0][0]); }}><div class="pic"><svg class="ic"><use href={`#i-${m.icon}`} /></svg></div><b>{m.name}</b><span>{m.about}</span></button>}</For>
-          <button class="tile later" onClick={() => setBackstage("roadmap")}><div class="pic"><svg class="ic"><use href="#i-list" /></svg></div><b>More modules</b><span>{PLANNED.map(p => p[1]).join(", ")}: see the roadmap.</span></button>
+        <div class="starts">
+          <button class="start pri" onClick={() => neu("blank")}><Icon n="atlas" size={28} /><div><b>New selection</b><span>A property chart of every material, ready for your design goal.</span></div></button>
+          <button class="start" onClick={() => C.open()}><Icon n="open" size={28} /><div><b>Open…</b><span>A Datum Atlas project (.datlas): selections, test data and research.</span></div></button>
+          <button class="start" onClick={() => { setBackstage(null); importMaterials(); }}><Icon n="import" size={28} /><div><b>Import materials…</b><span>Your own materials from a spreadsheet or CSV, with their sources.</span></div></button>
         </div>
-        <h2>Start a selection</h2>
-        <div class="tiles">
-          <For each={tpls() ?? []}>{t => <button class="tile" onClick={() => neu(t.id)}><div class="pic"><MiniChart slope={t.slope} /><small>{t.slope ? `slope ${t.slope}` : "chart"}</small></div><b>{t.name}</b><span>{t.desc}</span></button>}</For>
-          <button class="tile" onClick={() => { setBackstage(null); editMaterial(); }}><div class="pic"><svg class="ic"><use href="#i-material" /></svg></div><b>Add a material</b><span>Your own material, with a source for each value.</span></button>
-          <button class="tile" onClick={() => D.guide()}><div class="pic"><svg class="ic"><use href="#i-manual" /></svg></div><b>Guide</b><span>The Datum Atlas Guide (PDF): every part of the app, step by step, with pictures.</span></button>
-          <button class="tile" onClick={() => C.open()}><div class="pic"><svg class="ic"><use href="#i-open" /></svg></div><b>Open</b><span>A Datum Atlas project (.datlas).</span></button>
-        </div>
-        <h2>Recent</h2>
-        <table class="recent"><tbody>
-          <For each={recent() ?? []} fallback={<tr><td class="muted">Selections you open or save appear here.</td></tr>}>{r => <tr class="f" onClick={() => loadOut("open", { path: r.path })}><td><b>{r.name}</b><div class="p">{r.path}</div></td><td class="p">{r.modified}</td></tr>}</For>
-        </tbody></table>
+        <Section t="Modules">
+          <div class="areas">
+            <For each={AREAS}>{([a, list]) => <div class="area"><h3>{a}</h3><div class="mtiles">
+              <For each={list}>{([id, line]) => {
+                const m = MODULES.find(x => x.id === id), f = m ? undefined : feature(id);
+                return m ? <button class="mtile" onClick={() => go(m)} title={m.about}><Icon n={m.icon} size={22} /><div><b>{m.name}</b><span>{line}</span></div></button>
+                  : <button class="mtile soon" onClick={() => setBackstage("roadmap")} title="Planned: see the roadmap"><Icon n={PLANNED.find(x => x[0] === id)?.[2] ?? "list"} size={22} /><div><b>{f?.[1]} <i class="pv">{f?.[2]}</i></b><span>{line}</span></div></button>;
+              }}</For>
+            </div></div>}</For>
+          </div>
+        </Section>
+        <Section t="Templates">
+          <div class="tiles">
+            <For each={(tpls() ?? []).filter(t => t.id !== "blank")}>{t => <button class="tile" onClick={() => neu(t.id)}><div class="pic"><MiniChart slope={t.slope} /><small>{t.slope ? `slope ${t.slope}` : "chart"}</small></div><b>{t.name}</b><span>{t.desc}</span></button>}</For>
+          </div>
+        </Section>
+        <Section t="Examples" extra={<div class="chips"><For each={["All", "Lab and test data", "Research"]}>{g => <button classList={{ on: area() === g }} onClick={() => setArea(g)}>{g}</button>}</For></div>}>
+          <p class="muted small exnote">Made-up data, to try a page; each opens its page with the example added.</p>
+          <div class="mtiles ex">
+            <For each={EXAMPLES.filter(e => area() === "All" || e[0] === area())}>{([, v, sel, name, line, ic]) =>
+              <button class="mtile" onClick={() => openExample(v, sel)}><Icon n={ic} size={22} /><div><b>{name}</b><span>{line}</span></div></button>}</For>
+          </div>
+        </Section>
+        <Section t="Recent">
+          <Show when={(recent() ?? []).length} fallback={<p class="muted">Projects you open or save appear here.</p>}>
+            <div class="rcards"><For each={recent() ?? []}>{r => <button class="rcard" title={r.path} onClick={() => loadOut("open", { path: r.path })}>
+              <div class="rtop"><Icon n="atlas" size={18} /><b>{r.name}</b></div><span>{folder(r.path)}</span><small>Saved {r.modified}</small>
+            </button>}</For></div>
+          </Show>
+        </Section>
       </div>
       <UpdateCard />
     </div>
@@ -151,6 +184,7 @@ export const Backstage = () => (
           else setBackstage(k);
         }}><Icon n={i} size={22} />{l}</button>}</For>
       <span class="grow" />
+      <button onClick={() => D.guide()} title="The Datum Atlas Guide (PDF): every part of the app, step by step"><Icon n="book" size={22} />Guide</button>
       <button classList={{ on: backstage() === "roadmap" }} onClick={() => setBackstage("roadmap")}><Icon n="list" size={22} />Roadmap</button>
       <button classList={{ on: backstage() === "options" }} onClick={() => setBackstage("options")}><Icon n="opts" size={22} />Options</button>
       <button classList={{ on: backstage() === "about" }} onClick={() => setBackstage("about")}><Icon n="upd" size={22} />Updates</button>

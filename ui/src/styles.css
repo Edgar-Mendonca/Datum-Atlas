@@ -981,3 +981,43 @@ h1 .help, h2 .help, h3 .help, h4 .help { margin-left: 4px; }
 .xrdpage .pdot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
 .xrdpage .phits tr { cursor: pointer; } .xrdpage .phits tr.on td { background: rgba(242,178,51,.15); }
 .xrdpage .pack p { max-width: 70ch; }
+/* 0.3.26 Home in sections (as Plan 0.11.23 and Mesh 0.10.3): start actions, modules by area, templates, examples, recent cards. */
+.hsec { margin-bottom: 22px; }
+.hhead { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+.hhead h2 { margin: 0 0 6px !important; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+.chips button { padding: 3px 10px; border: 1px solid var(--line); background: var(--bg2); font-size: 11.5px; color: var(--text2); }
+.chips button:hover { border-color: var(--blue); }
+.chips button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.starts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 4px 0 24px; }
+.start { display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; background: var(--bg2); border: 1px solid var(--line); color: var(--blue); min-width: 0; }
+.start.pri { background: var(--pale); border-color: var(--blue); }
+.start:hover { border-color: var(--blue); box-shadow: 0 3px 12px rgba(20,50,94,.12); }
+.start svg { flex: none; }
+.start b, .mtile b { display: block; font-size: 13px; color: var(--text); }
+.start span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+.areas { display: flex; flex-direction: column; gap: 10px; }
+.area h3 { margin: 0 0 5px; font: 500 9.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--blue2); }
+.mtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mtile { display: flex; align-items: flex-start; gap: 10px; text-align: left; padding: 8px 10px; background: var(--bg2); border: 1px solid var(--line); color: var(--blue); min-width: 0; }
+.mtile:hover { border-color: var(--blue); box-shadow: 0 3px 12px rgba(20,50,94,.12); }
+.mtile svg { flex: none; margin-top: 1px; }
+.mtile b { font-size: 12.5px; }
+.mtile span { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; line-height: 1.3; }
+.mtile.soon { opacity: .7; border-style: dashed; }
+.mtile .pv { font: normal 9.5px var(--mono); color: var(--muted); border: 1px solid var(--line); padding: 0 4px; margin-left: 4px; }
+.exnote { margin: 0 0 8px; }
+.rcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.rcard { text-align: left; padding: 8px 10px; background: var(--bg2); border: 1px solid var(--line); border-top: 3px solid var(--blue); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rcard:hover { border-color: var(--blue); box-shadow: 0 3px 12px rgba(20,50,94,.12); }
+.rcard .rtop { display: flex; align-items: center; gap: 6px; color: var(--blue); min-width: 0; }
+.rcard b { font-size: 12.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rcard > span, .rcard small { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1250px) { .mtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .starts { grid-template-columns: 1fr; } }
+/* The File page bar fits any window height (as Plan 0.11.29): buttons share the height, text and icons scale with it. */
+.bs aside { overflow: hidden; }
+.bs aside button { flex: 0 1 auto; min-height: 0; padding: clamp(3px, 1.2vh, 12px) 0; gap: clamp(1px, .4vh, 4px); font-size: clamp(10px, 1.5vh, 13px); }
+.bs aside button svg { width: clamp(15px, 2.5vh, 22px); height: clamp(15px, 2.5vh, 22px); }
+.bs aside .back { padding: clamp(4px, 1vh, 10px) 0 clamp(6px, 1.6vh, 16px); }
+.hsec .tiles { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.hsec .tiles .tile .pic { height: 64px; }

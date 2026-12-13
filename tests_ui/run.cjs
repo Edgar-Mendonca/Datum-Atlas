@@ -57,7 +57,7 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   await shot("01-home");
 
   // 1. File › Home: design problems, and opening one shows its chart.
-  check("Home lists the design problems", (await p.$$(".home .tile")).length >= 8);
+  check("Home lists the design problems", (await p.$$(".home .hsec .tile")).length >= 6);
   await p.getByText("Light, stiff beam", { exact: true }).click();
   await p.waitForTimeout(600);
   check("the backstage closes on a template", !(await p.$(".bs")));
@@ -158,7 +158,7 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   await p.waitForTimeout(500);
   check("“Typical structure” opens the Microstructure module on that material", (await p.textContent(".side .modsw")).includes("Micro") && !!(await p.$(".structpage .focus .micro svg")) && (await p.$$(".structpage .scard")).length >= 30);
   await p.click(".side .modsw");
-  check("the module switcher lists the modules and the planned ones with their release", (await p.textContent(".menu")).includes("Library") && (await p.textContent(".menu")).includes("Heat treatment (0.3.26)"));
+  check("the module switcher lists the modules and the planned ones with their release", (await p.textContent(".menu")).includes("Library") && (await p.textContent(".menu")).includes("Heat treatment (0.3.31)"));
   await p.keyboard.press("Escape"); await p.mouse.click(700, 500); await p.waitForTimeout(150);
   // Crystal › Elements: the periodic table, an element card, colour by a property, composition.
   await goTo(p, "Elements");
@@ -680,9 +680,8 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   await p.keyboard.press("Escape");
   await p.click(".tabs .file");
   await p.waitForTimeout(300);
-  const tiles = await p.$$eval(".home .tile b", b => b.map(x => x.textContent));
-  const at = t => tiles.indexOf(t);
-  check("Home: a tile per module, then the design problems", ["Library", "Select", "Eco", "Make", "Microstructure", "Crystal", "Diffraction", "Testing", "EBSD", "DIC", "Corrosion", "More modules"].every((t, i) => tiles[i] === t) && at("Blank selection") > at("More modules"), JSON.stringify(tiles));
+  const order = await p.$$eval(".home .start b, .home .hsec .hhead h2, .home .mtile b, .home .hsec .tile b", b => b.map(x => x.childNodes[0].textContent.trim()));
+  check("Home: start, then a tile per module, then the design problems", order.indexOf("New selection") < order.indexOf("Library") && order.indexOf("Corrosion") < order.indexOf("Light, stiff beam"), JSON.stringify(order));
   await p.click(".bs aside .back");
   await p.waitForTimeout(200);
 
@@ -798,6 +797,37 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   await p.waitForTimeout(200);
   const rows = await p.$$eval(".opt", os => os.map(o => Math.abs(o.children[1].getBoundingClientRect().left - os[0].children[1].getBoundingClientRect().left)));
   check("Options controls line up", rows.length > 6 && Math.max(...rows) < 2, JSON.stringify(rows));
+  // 0.3.26 Home in sections: start actions, modules by area, templates, examples with chips, recent; the File bar fits short windows.
+  const openHome = async () => { await p.keyboard.press("Escape"); if (!(await p.$(".bs"))) { await p.click(".tabs .file"); await p.waitForTimeout(300); } await p.click('.bs aside button:has-text("Home")'); await p.waitForTimeout(250); };
+  await openHome();
+  check("Home in sections: Modules, Templates, Examples, Recent", (await p.$$eval(".home .hsec .hhead h2", h => h.map(x => x.textContent))).join("|") === "Modules|Templates|Examples|Recent");
+  check("three ways to start, New selection first", (await p.$$eval(".home .start b", b => b.map(x => x.textContent))).join("|") === "New selection|Open…|Import materials…");
+  const areas = await p.$$eval(".home .area", a => a.map(x => [x.querySelector("h3").textContent, [...x.querySelectorAll(".mtile b")].map(b => b.childNodes[0].textContent.trim())]));
+  const allMods = ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Crystal", "Diffraction", "EBSD", "DIC"];
+  check("modules in three areas, each module once, Heat treatment shown as planned", areas.length === 3 && areas.flatMap(a => a[1]).filter(n => n !== "Heat treatment").sort().join() === [...allMods].sort().join() && (await p.textContent(".home .mtile.soon")).includes("Heat treatment"), JSON.stringify(areas));
+  await p.click('.home .mtile:has(b:text-is("Diffraction"))'); await p.waitForTimeout(300);
+  check("a module tile opens that module's first page", !(await p.$(".bs")) && (await p.textContent(".side .modsw")).includes("XRD") && !!(await p.$('.side button.on[title="Patterns"]')));
+  await openHome();
+  check("Recent says what will appear there when empty", (await p.textContent(".home .hsec:last-child")).includes("Projects you open or save appear here"));
+  for (const [chip, n] of [["Research", 5], ["Lab and test data", 4], ["All", 9]]) { await p.click(`.home .chips button:text-is("${chip}")`); await p.waitForTimeout(100); check(`Examples: the ${chip} chip shows ${n}`, (await p.$$(".home .mtiles.ex .mtile")).length === n); }
+  const exNames = await p.$$eval(".home .mtiles.ex .mtile b", b => b.map(x => x.textContent));
+  for (const name of exNames) {
+    await openHome(); await p.click(`.home .mtiles.ex .mtile:has(b:text-is("${name}"))`);
+    await p.waitForFunction(() => !document.querySelector(".bs") && !document.querySelector(".tempty"), null, { timeout: 15000 }).catch(() => {});
+    await p.waitForTimeout(400);
+    const bad = await p.evaluate(() => [!!document.querySelector(".bs"), !!document.querySelector(".tempty"), document.body.innerText.includes("could not be opened")]);
+    check(`the example “${name}” opens its page with its data`, bad.every(x => !x), JSON.stringify(bad));
+  }
+  await p.setViewportSize({ width: 1280, height: 720 }); await openHome();
+  check("the File page bar fits a 720-pixel window without scrolling", await p.$eval(".bs aside", a => a.scrollHeight <= a.clientHeight + 1 && a.querySelector("button:last-child").getBoundingClientRect().bottom <= innerHeight));
+  check("at 1280×720 the start actions and all modules are on screen", await p.$$eval(".home .start, .home .areas .mtile", t => t.every(x => x.getBoundingClientRect().bottom <= innerHeight)));
+  await shot("home-0326");
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await p.click(".home .start.pri");
+  await p.waitForFunction(() => !document.querySelector(".bs") && document.querySelectorAll(".cbox ellipse.bub, .cbox rect.bar").length >= 100, null, { timeout: 10000 }).catch(() => {});
+  const ns = await p.evaluate(() => [!!document.querySelector(".bs"), document.querySelectorAll(".cbox ellipse.bub, .cbox rect.bar").length, document.querySelector(".side button.on")?.title]);
+  check("New selection opens a blank selection on its chart", !ns[0] && ns[1] >= 100 && ns[2] === "Charts", JSON.stringify(ns));
+
   // No commercial product names anywhere in the window (FAMILY §13): every page, ribbon tab,
   // dialog and ? card, with tooltips. Formats the app reads or writes (.xlsx, CSV, SVG…) are fine.
   const PRODUCTS = /\b(Excel|Microsoft|PowerPoint|Word document|MS Office|MS Project|Granta|EduPack|CES Selector|Ansys|MatWeb|Total ?Materia|MakeItFrom|Matmatch|MaterialHub|AZoM|Wikipedia|Knovel|SpringerMaterials|SolidWorks|AutoCAD|CATIA|MATLAB|Google Sheets|LibreOffice|Apple Numbers|Siemens|Altair|OriginPro|Tableau|Power BI)\b/;
