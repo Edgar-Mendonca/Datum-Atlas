@@ -45,7 +45,7 @@ export const MapsPage = () => {
       <div class="ttools">
         <button class="btn eopen" onClick={() => load("ebsd_open")}>Open a map…</button>
         <button class="btn eex" onClick={() => load("ebsd_example")} title="A made-up map from the structure generator">Example (made-up map)</button>
-        <Show when={ebsdMap()}><button class="btn sm" onClick={save}>Save as picture</button><button class="btn sm eforget" onClick={() => forget("ebsd")} title="Take the map out of this project (Undo brings it back)">Remove from the project</button></Show>
+        <Show when={ebsdMap()}><button class="btn sm esave" onClick={save}>Save as picture</button><button class="btn sm eforget" onClick={() => forget("ebsd")} title="Take the map out of this project (Undo brings it back)">Remove from the project</button></Show>
         <Show when={busy()}><span class="muted small ebusy">working…</span></Show>
       </div>
       <Show when={ebsdMap()} fallback={<p class="muted tempty">Open an EBSD map: a .ang or .ctf text export, or an orientation map saved by the structure generator. Or try the made-up example.</p>}>{m => <div class="imgrid">

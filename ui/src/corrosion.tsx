@@ -81,7 +81,7 @@ export const PourbaixPage = () => {
         <label>Metal <select class="pbmetal" value={metal()} onChange={e => setMetal(e.currentTarget.value)}><For each={info()?.metals ?? []}>{m => <option value={m.id}>{m.name}</option>}</For></select></label>
         <label>Dissolved metal <select class="pbact" value={loga()} onChange={e => setLoga(+e.currentTarget.value)}><For each={[0, -2, -4, -6, -8]}>{a => <option value={a}>{a === 0 ? "1" : `10${String(a).replace("-", "⁻").replace(/\d/g, c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])}`} mol/L</option>}</For></select></label>
         <label><input type="checkbox" checked={sce()} onChange={e => setSce(e.currentTarget.checked)} /> Potentials against the calomel electrode (SCE)</label>
-        <Show when={d()}><button class="btn sm" onClick={save}>Save as picture</button></Show>
+        <Show when={d()}><button class="btn sm psave" onClick={save}>Save as picture</button></Show>
       </div>
       <Show when={!err()} fallback={<p class="err">{err()}</p>}>
         <div class="imgrid">

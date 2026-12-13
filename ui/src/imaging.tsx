@@ -115,7 +115,7 @@ export const ImagesPage = () => {
       <div class="ttools">
         <label class="btn iopen">Open an image…<input type="file" accept="image/png,image/jpeg,image/bmp,image/webp,image/gif" style={{ display: "none" }} onChange={open} /></label>
         <button class="btn iex" onClick={example} title="A made-up test image with dark round particles and a data bar">Example (made-up image)</button>
-        <Show when={res()}><button class="btn sm" onClick={csv}>Particles to CSV</button></Show>
+        <Show when={res()}><button class="btn sm icsv" onClick={csv}>Particles to CSV</button></Show>
         <Show when={img()}><button class="btn sm iforget" onClick={() => forget("image")} title="Take the picture out of this project (Undo brings it back)">Remove from the project</button></Show>
       </div>
       <Show when={img()} fallback={<p class="muted tempty">Open a micrograph (PNG, JPEG, BMP or WebP), or try the made-up example. The picture is kept in your project file, with its settings.</p>}>{i => <div class="imgrid">

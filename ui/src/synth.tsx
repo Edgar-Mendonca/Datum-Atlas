@@ -66,7 +66,7 @@ export const SynthPage = () => {
           <div class="ivwrap"><canvas ref={cv} /></div>
           <p class="small scol"><label>Colour <select class="scolour" value={colour()} onChange={e => setColour(e.currentTarget.value)}><option value="grains">by grain and phase</option><option value="ipf">by orientation (IPF)</option></select></label> <label><input type="checkbox" checked={bounds()} onChange={e => setBounds(e.currentTarget.checked)} /> Draw boundaries</label></p>
           <Show when={colour() === "ipf"}><IpfKey crystal={synthAsk().crystal} dir={synthAsk().dir} /></Show>
-          <div class="ttools"><button class="btn stoimg" onClick={toImages} title="Open the map's grey picture in image analysis, with its scale">Measure in image analysis</button><button class="btn sm" onClick={savePng}>Save as picture</button><button class="btn sm" onClick={saveCsv}>Save the map (CSV)</button><button class="btn sm sebsd" onClick={saveEbsd} title="x, y, Euler angles, phase and grain per pixel; Crystal › EBSD can open it">Save as orientation map</button></div>
+          <div class="ttools"><button class="btn stoimg" onClick={toImages} title="Open the map's grey picture in image analysis, with its scale">Measure in image analysis</button><button class="btn sm spng" onClick={savePng}>Save as picture</button><button class="btn sm scsv" onClick={saveCsv}>Save the map (CSV)</button><button class="btn sm sebsd" onClick={saveEbsd} title="x, y, Euler angles, phase and grain per pixel; Crystal › EBSD can open it">Save as orientation map</button></div>
         </section>
         <section class="panel icontrols">
           <h2>Settings</h2>

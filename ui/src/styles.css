@@ -74,12 +74,6 @@ kbd { font: 10.5px "Segoe UI", sans-serif; color: var(--muted); border: 1px soli
 
 /* Work area and sidebar */
 .work { flex: 1; display: flex; min-height: 0; position: relative; }
-.side { width: 66px; flex: none; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding-top: 4px; overflow-y: auto; }
-.side button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; font-size: 10.5px; color: var(--text2); border-left: 3px solid transparent; }
-.side button svg { width: 20px; height: 20px; }
-.side button:hover { background: var(--pale); color: var(--blue); }
-.side button.on { background: var(--bg2); color: var(--blue); border-left-color: var(--blue); font-weight: 600; }
-.side hr { border: 0; border-top: 1px solid var(--line); width: 70%; margin: 4px auto; }
 .content { flex: 1; display: flex; min-width: 0; min-height: 0; }
 
 /* Tables */
@@ -251,7 +245,6 @@ body, .app { background: var(--bg); color: var(--text); }
 .ribbon .grp .cap { font: 500 9.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
 .tabs button { font-size: 12.5px; }
 .tabs .file { border-radius: 0; font: 600 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
-.side button span { font: 500 9px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
 .page { background: var(--bg); }
 .page h1, .bsmain h1 { font-weight: 700; letter-spacing: -.01em; color: var(--text); }
 .panel h2, .page h2, .dlg h4, .card h4, .bsmain h2 { font: 500 10.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
@@ -385,7 +378,6 @@ input, select, textarea { background: var(--bg2); color: var(--text); }
 .ca .ic, .ca svg { width: 16px; height: 16px; vertical-align: -3px; }
 
 /* ---------- Datum Plot ---------- */
-.side { width: 64px; }
 .nav { width: 190px; flex: none; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 6px 0 12px; }
 .nhead { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 3px 12px; font: 500 9.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .nhead button { color: var(--blue); font-size: 14px; padding: 0 4px; }
@@ -801,9 +793,6 @@ h1 .help, h2 .help, h3 .help, h4 .help { margin-left: 4px; }
 .micro.small { float: right; width: 210px; margin: 0 0 6px 12px; }
 .micro.small .msvg svg { width: 210px; height: 140px; }
 /* Modules */
-.side .modsw { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 6px; background: var(--sel); color: var(--blue2); width: 100%; }
-.side .modsw span { font: 600 9.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
-.side .modsw b { font-size: 9px; line-height: 1; }
 .micrograph { margin: 0; width: 300px; flex: none; }
 .micrograph .mgbox { height: 200px; border: 1px dashed var(--line3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 14px; color: var(--muted); background: var(--panel); }
 .micrograph .mgbox b { font: 500 10.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
@@ -1021,3 +1010,46 @@ h1 .help, h2 .help, h3 .help, h4 .help { margin-left: 4px; }
 .bs aside .back { padding: clamp(4px, 1vh, 10px) 0 clamp(6px, 1.6vh, 16px); }
 .hsec .tiles { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .hsec .tiles .tile .pic { height: 64px; }
+
+/* 0.3.27 Find your way: every module in the sidebar by area, the open one's pages as numbered steps
+   (done: a light green ground; waiting on an earlier step: dimmed); « folds it to icons. */
+.side { width: 184px; flex: none; border-right: 1px solid var(--line); display: flex; flex-direction: column; overflow-y: auto; padding: 2px 0 0; }
+.side > *, .side .ssteps > * { flex: none; }
+.side .shead { display: flex; align-items: center; gap: 6px; padding: 7px 8px 1px 12px; font: 600 9.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text2); }
+.side .shead span { flex: 1; }
+.side .sarea { display: block; padding: 6px 12px 1px; font: 500 8.5px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.side .smod, .side .sstep { display: flex; align-items: center; gap: 7px; width: 100%; text-align: left; color: var(--text2); border-left: 3px solid transparent; white-space: nowrap; }
+.side .smod span, .side .sstep span { overflow: hidden; text-overflow: ellipsis; }
+.side .smod svg, .side .sstep svg { width: 16px; height: 16px; flex: none; }
+.side .smod:hover, .side .sstep:hover, .side .snext:hover { background: var(--pale); color: var(--blue); }
+.side .smod { padding: 2px 8px 2px 10px; font-size: 12.5px; min-height: 23px; }
+.side .smod.on { background: var(--sel); color: var(--blue2); border-left-color: var(--blue); font-weight: 600; }
+.side .smod.soon { color: var(--muted); }
+.side .smod.soon svg { opacity: .55; }
+.side .smod i { margin-left: auto; font: normal 9px var(--mono); color: var(--muted); border: 1px solid var(--line); padding: 0 4px; }
+.side .ssteps { display: flex; flex-direction: column; padding: 1px 0 3px; background: var(--bg2); border-bottom: 1px solid var(--line); }
+.side .sstep { padding: 2px 8px 2px 14px; font-size: 12px; min-height: 22px; }
+.side .sstep b { display: inline-grid; place-items: center; flex: none; width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid var(--line3); font: 600 9.5px var(--mono); color: var(--text2); }
+.side .sstep svg { width: 14px; height: 14px; opacity: .8; }
+.side .sstep.done { background: rgba(31, 122, 77, .09); }
+.side .sstep.done b { border-color: var(--green); color: var(--green); background: var(--ok-bg); }
+.side .sstep.wait { color: var(--muted); }
+.side .sstep.wait b { border-style: dashed; color: var(--muted); }
+.side .sstep.on { border-left-color: var(--blue); color: var(--blue2); font-weight: 600; background: var(--pale); }
+.side .sstep.on b { background: var(--blue); border-color: var(--blue); color: var(--bg2); }
+.side .sstep.done.on { background: rgba(31, 122, 77, .14); }
+:root[data-theme="dark"] .side .sstep.done { background: rgba(80, 200, 140, .10); }
+:root[data-theme="dark"] .side .sstep.done.on { background: rgba(80, 200, 140, .16); }
+.side .snext { display: block; margin: 3px 8px 2px 14px; padding: 3px 6px; text-align: left; font-size: 11px; line-height: 1.3; color: var(--text); border-left: 3px solid var(--amber); background: var(--panel); }
+.side .snext small { font: 600 8.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
+.side .snext span { color: var(--text2); }
+.side .sslim { width: 18px; height: 16px; color: var(--muted); font-size: 13px; line-height: 1; }
+.side .sslim:hover { color: var(--blue); }
+.side.slim { width: 52px; }
+.side.slim .shead span, .side.slim .smod span, .side.slim .sstep span, .side.slim .smod i { display: none; }
+.side.slim .shead { flex-direction: column; gap: 4px; padding: 6px 0 0; }
+.side.slim .sarea { height: 1px; padding: 0; margin: 5px 10px; background: var(--line); color: transparent; }
+.side.slim .smod { justify-content: center; padding: 4px 0; }
+.side.slim .sstep { justify-content: center; padding: 3px 0; }
+.side.slim .sstep svg { display: none; }
+

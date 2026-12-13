@@ -49,9 +49,9 @@ Projects are saved as `.datlas` files. Your own materials live in a database of 
 
 ![The Datum Atlas window with a light, stiff beam on Young's modulus against density.](img/window.png)
 
-1. **File and the ribbon tabs:** **Home**, **Select**, **Chart**, **Data**, **Report**, **View** and **Help**. **Chart Tools › Format** appears while a chart is open.
+1. **File and the ribbon tabs.** Every module has its own **Home** tab; Select adds **Select**, **Chart** and **Report**; **View** and **Help** are always there. **Chart Tools › Format** appears while a chart is open.
 2. **The ribbon.** The buttons of the chosen tab, in named groups.
-3. **The sidebar.** At the top, the open module (click it to switch); below, its pages: here the Select module's Setup, Charts, Stages, Results, Compare, Index and Report.
+3. **The sidebar.** Every module, by area; under the open one, its pages as numbered steps: here Select's Setup, Charts, Stages, Results, Compare, Index and Report.
 4. **The chart bar.** The design goal, bubbles or bars, envelopes, the five best labelled, the chart style, the axes and the chart tools.
 5. **The property chart.** Every material as a bubble; hover for its values, click to pick it, double-click for its datasheet.
 6. **The stage panel.** How many materials pass, each stage with its count, and the best materials by the ranking.
@@ -84,9 +84,14 @@ The ribbon at a glance:
 
 ## Modules
 
-![The module switcher at the top of the sidebar.](img/modules.png)
+![The sidebar: every module by area, and the open module's pages as numbered steps.](img/modules.png)
 
-Click the module at the top of the sidebar to switch. Each module shows its own pages in the sidebar and its own tabs on the ribbon; **File**, **View** and **Help** are always there. One project file holds the work of every module.
+1. **Modules** by area, as on the Home page: choosing materials, lab and test data, research. Click one to open it at its first page. Heat treatment shows with the release that brings it.
+2. **Steps:** the open module's pages, numbered in the usual order of work. A step with a light green ground is done; a dimmed one needs an earlier step first, such as a pattern before its peaks. Point at a step to read what is still missing.
+3. **Next** opens the next step that can be done now.
+4. **«** folds the sidebar to icons for more room; **»** brings the names back. The **?** explains the steps.
+
+Steps are a guide, not a lock: any page opens at any time. Each module has its own **Home** tab on the ribbon: the open page's commands (open a file, the example, export, remove), the module's pages, and Save, Print and Tell Me. Select keeps its **Select**, **Chart** and **Report** tabs; **File**, **View** and **Help** are always there. One project file holds the work of every module.
 
 | Module | Pages | What it is for |
 | --- | --- | --- |
@@ -154,7 +159,7 @@ The **Index** page has 52 indices. The **Index builder** narrows them in three s
 
 ### Your own formula properties
 
-**Data › Formula Property** defines a property of your own from others, for example `[sy]^2/[E]` for a spring or `[E]*[alpha]` for thermal stress. It is worked out for every material, with its range (low with low, high with high), and works like any other property on charts, in limits and in the ranking. A material without one of the values gets a gap, never a zero.
+**Select › Formula Property** defines a property of your own from others, for example `[sy]^2/[E]` for a spring or `[E]*[alpha]` for thermal stress. It is worked out for every material, with its range (low with low, high with high), and works like any other property on charts, in limits and in the ranking. A material without one of the values gets a gap, never a zero.
 
 ## Selecting
 
@@ -490,7 +495,7 @@ Every figure is a range from the values' own ranges and public factors (freight,
 3. **Cost per part** against batch size, on log axes: material (with what is wasted) + tooling shared over the batch + the machine's hourly cost divided by its rate. Tooling makes small batches dear; where the curves cross, the cheapest process changes, and the line below the chart says which is cheapest for which batch sizes. The dashed line is your batch size.
 4. **Processes:** those that can make the part first, cheapest first; every other one says what stops it (*does not work this alloy*, *cannot make a 3-D hollow part*, *its best tolerance is ±0.8 mm*, *outside its economic batch*).
 
-Below them: **Joining and finishing** lists ways to join the material to itself or to another, and finishes for what you need (corrosion, wear, decoration…); **Processes for the shortlist** shows which processes work the materials in Compare or the best of the results. **Report › Processes** lists every process record; click one for its card. Process data and costs are indicative typical ranges, not quotes: ask your supplier.
+Below them: **Joining and finishing** lists ways to join the material to itself or to another, and finishes for what you need (corrosion, wear, decoration…); **Processes for the shortlist** shows which processes work the materials in Compare or the best of the results. **Processes** (step 2 of Make) lists every process record; click one for its card. Process data and costs are indicative typical ranges, not quotes: ask your supplier.
 
 ## The report, printing and export
 

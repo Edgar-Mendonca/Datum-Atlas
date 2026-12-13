@@ -17,8 +17,8 @@ const PAGE_MOD = { Setup: "Select", Charts: "Select", Stages: "Select", Results:
 /** Opens a page: switches module first when the page is in another module. */
 const goTo = async (p, t) => {
   if (t === "Eco") t = "Eco audit";
-  if (!(await p.$(`.side button[title="${t}"]`))) { await p.click(".side .modsw"); await p.click(`.menu button:has(span:text-is("${PAGE_MOD[t]}"))`); await p.waitForTimeout(250); }
-  await p.click(`.side button[title="${t}"]`);
+  if (!(await p.$(`.side .sstep[data-p="${t}"]`))) { await p.click(`.side .smod[data-m="${PAGE_MOD[t]}"]`); await p.waitForTimeout(250); }
+  await p.click(`.side .sstep[data-p="${t}"]`);
 };
 const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write(JSON.stringify({ cmd, args: args ?? {} }) + "\n"); });
 const op = o => ask("apply", { op: o }).then(r => { if (r.err) throw new Error(r.err); });
@@ -120,9 +120,7 @@ const op = o => ask("apply", { op: o }).then(r => { if (r.err) throw new Error(r
   await shot("datasheet", [[".shead .inline", 1], [".sfacts", 2], [".micrograph", 3], [".tbl.dsheet", 4, 1]]);
   await p.click('.micrograph button:has-text("Typical structure")'); await wait(900);
   await shot("structures", [[".structpage .focus", 1], [".structpage .sgrid", 2]]);
-  await p.click(".side .modsw"); await wait(300);
-  await shot("modules", [], { x: 0, y: 150, width: 420, height: 520 });
-  await p.keyboard.press("Escape"); await p.mouse.click(700, 600); await wait(200);
+  await shot("modules", [[".side .smod.on", 1, 0, "right"], [".side .ssteps", 2, 0, "right"], [".side .snext", 3, 0, "right"], [".side .sslim", 4, 0, "right"]], { x: 0, y: 150, width: 460, height: 560 });
   await side("Elements"); await wait(400);
   await p.click('.elpage .el:has(b:text-is("Ti"))'); await p.fill(".compin", "TiO2"); await p.press(".compin", "Enter"); await wait(300);
   await shot("elements", [[".eltools select", 1], [".elpage .pt", 2], [".elcard", 3], [".compbox", 4]]);

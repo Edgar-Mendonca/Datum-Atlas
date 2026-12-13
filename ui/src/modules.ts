@@ -1,6 +1,6 @@
-// The workbench's modules: each has its pages (sidebar) and its ribbon tabs. The sidebar shows the
-// open module's pages; a module's first page opens when you switch to it. Planned modules show
-// dimmed with their release (features.ts, area H).
+// The workbench's modules: each has its pages (numbered steps in the sidebar, side.tsx) and its
+// ribbon tabs; every module has its own Home tab (ribbon.tsx). A module's first page opens when you
+// switch to it. Planned modules show dimmed with their release (features.ts, area H).
 import type { View } from "./store";
 
 export type ModId = "library" | "select" | "eco" | "make" | "micro" | "crystal" | "testing" | "ebsd" | "dic" | "corrosion" | "xrd";
@@ -9,27 +9,27 @@ export interface Module { id: ModId; name: string; short: string; icon: string; 
 
 export const MODULES: Module[] = [
   { id: "library", name: "Library", short: "Library", icon: "db", about: "Every material with its referenced values, your own materials and databases, import and export.",
-    pages: [["browse", "tree", "Browse"], ["datasheet", "datasheet", "Datasheet"], ["data", "db", "Data"], ["sources", "source", "Sources"]], tabs: ["home", "data"] },
+    pages: [["browse", "tree", "Browse"], ["datasheet", "datasheet", "Datasheet"], ["data", "db", "Data"], ["sources", "source", "Sources"]], tabs: ["home"] },
   { id: "select", name: "Select", short: "Select", icon: "atlas", about: "Property charts, design goals and indices, selection stages, ranked results, compare and the report.",
     pages: [["setup", "setup", "Setup"], ["charts", "atlas", "Charts"], ["stages", "filter", "Stages"], ["results", "results", "Results"], ["compare", "compare", "Compare"], ["index", "builder", "Index"], ["report", "report", "Report"]], tabs: ["home", "select", "chart", "report"] },
   { id: "eco", name: "Eco", short: "Eco", icon: "eco", about: "Energy and CO₂ through a product's life, design options and greener substitutes.",
-    pages: [["eco", "eco", "Eco audit"]], tabs: ["home", "report"] },
+    pages: [["eco", "eco", "Eco audit"]], tabs: ["home"] },
   { id: "make", name: "Make", short: "Make", icon: "process", about: "Which processes can make your part, why the others cannot, and the cost against batch size.",
-    pages: [["process", "process", "Process"], ["processes", "list", "Processes"]], tabs: ["home", "report"] },
+    pages: [["process", "process", "Process"], ["processes", "list", "Processes"]], tabs: ["home"] },
   { id: "micro", name: "Microstructure", short: "Micro", icon: "grains", about: "Typical structures of every class of material, and image analysis of your micrographs: phase fraction, porosity and particles; grain size, the generator, EBSD and DIC follow.",
-    pages: [["micro", "grains", "Structures"], ["images", "image", "Images"], ["synth", "grid", "Generator"]], tabs: ["home", "data"] },
+    pages: [["micro", "grains", "Structures"], ["images", "image", "Images"], ["synth", "grid", "Generator"]], tabs: ["home"] },
   { id: "crystal", name: "Crystal", short: "Crystal", icon: "crystal", about: "The elements on a periodic table; compositions; crystal structures with spacings, angles, X-ray peaks and stereographic projections.",
-    pages: [["elements", "crystal", "Elements"], ["calc", "builder", "Lattice"]], tabs: ["home", "data"] },
+    pages: [["elements", "crystal", "Elements"], ["calc", "builder", "Lattice"]], tabs: ["home"] },
   { id: "xrd", name: "Diffraction", short: "XRD", icon: "xy", about: "Measured X-ray diffraction patterns: open and compare them, take off the background and Kα2, find and fit the peaks, and work out crystallite size and strain; crystal structures from CIF files with their calculated patterns; phase identification against the Crystallography Open Database.",
-    pages: [["xrdpatterns", "xy", "Patterns"], ["xrdpeaks", "curve", "Peaks"], ["xrdphases", "crystal", "Phases"], ["xrdid", "filter", "Phase ID"]], tabs: ["home", "data"] },
+    pages: [["xrdpatterns", "xy", "Patterns"], ["xrdpeaks", "curve", "Peaks"], ["xrdphases", "crystal", "Phases"], ["xrdid", "filter", "Phase ID"]], tabs: ["home"] },
   { id: "testing", name: "Testing", short: "Testing", icon: "curve", about: "Your test data: tensile curves and results, hardness statistics, S–N curves and creep rupture on a Larson–Miller plot; the results become a material of your own.",
-    pages: [["tensile", "curve", "Tensile"], ["hardness", "level", "Hardness"], ["fatigue", "xy", "Fatigue"], ["creep", "risk", "Creep"]], tabs: ["home", "data"] },
+    pages: [["tensile", "curve", "Tensile"], ["hardness", "level", "Hardness"], ["fatigue", "xy", "Fatigue"], ["creep", "risk", "Creep"]], tabs: ["home"] },
   { id: "ebsd", name: "EBSD", short: "EBSD", icon: "layout", about: "Orientation maps from EBSD: open .ang and .ctf exports and see orientations, phases and pattern quality; grains, boundaries, Schmid factors and pole figures follow.",
-    pages: [["ebsd", "layout", "Maps"], ["ebsdgrains", "grains", "Grains"], ["polefig", "atlas", "Pole figures"]], tabs: ["home", "data"] },
+    pages: [["ebsd", "layout", "Maps"], ["ebsdgrains", "grains", "Grains"], ["polefig", "atlas", "Pole figures"]], tabs: ["home"] },
   { id: "dic", name: "DIC", short: "DIC", icon: "xy", about: "Strain maps from digital image correlation: open a displacement field and see every strain component, its statistics and profiles; strain by EBSD grain follows.",
-    pages: [["dic", "xy", "Strain maps"], ["bygrain", "grains", "By grain"]], tabs: ["home", "data"] },
+    pages: [["dic", "xy", "Strain maps"], ["bygrain", "grains", "By grain"]], tabs: ["home"] },
   { id: "corrosion", name: "Corrosion", short: "Corrosion", icon: "risk", about: "E–pH (Pourbaix) diagrams from referenced thermodynamic data, galvanic couples, and corrosion kinetics: fits, Arrhenius, rates and allowance.",
-    pages: [["pourbaix", "risk", "E–pH"], ["galvanic", "compare", "Galvanic"], ["kinetics", "curve", "Kinetics"]], tabs: ["home", "data"] },
+    pages: [["pourbaix", "risk", "E–pH"], ["galvanic", "compare", "Galvanic"], ["kinetics", "curve", "Kinetics"]], tabs: ["home"] },
 ];
 
 /** Planned modules: [feature id, name, icon]. Their release is in features.ts. */
@@ -59,3 +59,27 @@ export const EXAMPLES: [Area, View, string, string, string, string][] = [
 ];
 
 export const moduleOf = (v: View): Module => MODULES.find(m => m.pages.some(p => p[0] === v)) ?? MODULES[1];
+
+/** A page's commands on its module's Home tab: [icon, label, the page's own button, tooltip]. The
+ *  ribbon presses the page's button, so each command lives in one place (the page). */
+export const ACTS: Partial<Record<View, [string, string, string, string][]>> = {
+  tensile: [["import", "Import Test Data", ".timport", "A CSV, text or spreadsheet export of a tensile test"], ["new", "Example", ".texample", "Three made-up specimens, to try the page"],
+    ["material", "Make a Material", ".mkmat", "A material of your own from every test result in this project"], ["export", "To a Spreadsheet", ".txlsx", "The results as .xlsx"], ["export", "CSV", ".tcsv", "The results as CSV"]],
+  hardness: [["new", "Example", ".labex", "Made-up hardness, fatigue and creep data"], ["material", "Make a Material", ".mkmat", "A material of your own from every test result in this project"]],
+  images: [["open", "Open an Image", ".iopen", "A micrograph: PNG, JPEG, BMP, WebP or GIF"], ["new", "Example", ".iex", "A made-up image with dark round particles"],
+    ["export", "Particles to CSV", ".icsv", "Every particle found, as CSV"], ["del", "Remove", ".iforget", "Take the picture out of this project (Undo brings it back)"]],
+  synth: [["image", "Measure It", ".stoimg", "Open the map's grey picture in image analysis, with its scale"], ["export", "Save as Picture", ".spng", "The map as a PNG picture"],
+    ["export", "Save the Map (CSV)", ".scsv", "The map as CSV"], ["layout", "Orientation Map", ".sebsd", "Save as an orientation map that EBSD can open"]],
+  xrdpatterns: [["open", "Open a Pattern", ".xopen", "A measured X-ray pattern"], ["new", "Example", ".xex", "A made-up pattern with known crystallite size and strain"]],
+  xrdpeaks: [["open", "Open a Pattern", ".xopen", "A measured X-ray pattern"], ["export", "Peaks to CSV", ".xcsv", "The peaks found, as CSV"]],
+  xrdphases: [["open", "Open a Structure", ".copen", "A crystal structure from a CIF file"], ["new", "Example", ".cex", "Rock salt, as a CIF file"], ["export", "Lines to CSV", ".ccsv", "The calculated lines, as CSV"]],
+  xrdid: [["import", "Download the Pack", ".pdl", "The reference pack of inorganic structures, once"], ["open", "Import a Pack File", ".pim", "A pack file saved before"], ["new", "Example", ".pex", "A made-up pattern of corundum and quartz"]],
+  ebsd: [["open", "Open a Map", ".eopen", "An .ang or .ctf orientation map"], ["new", "Example", ".eex", "A made-up map from the structure generator"],
+    ["image", "Save as Picture", ".esave", "The map as a PNG picture"], ["del", "Remove", ".eforget", "Take the map out of this project (Undo brings it back)"]],
+  dic: [["open", "Open a Field", ".dopen", "A displacement field: x, y, u and v"], ["new", "Example", ".dex", "A made-up displacement field"],
+    ["image", "Save as Picture", ".dsave", "The strain map as a PNG picture"], ["del", "Remove", ".dforget", "Take the field out of this project (Undo brings it back)"]],
+  bygrain: [["new", "Example", ".lex", "The EBSD example map with a made-up field over it"]],
+  pourbaix: [["image", "Save as Picture", ".psave", "The diagram as a PNG picture"]],
+  kinetics: [["new", "Example", ".kex", "Made-up mass gain against time"]],
+};
+ACTS.fatigue = ACTS.creep = ACTS.hardness;

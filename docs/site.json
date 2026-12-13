@@ -8,7 +8,7 @@
   "for": "Design and materials engineers, and students.",
   "about": [
     "Datum Atlas is a materials workbench: modules that share one library of referenced materials. Library holds every material with its sources; Select puts them on property charts, where a design goal such as a light, stiff beam sets the chart, the selection line and the limits; Eco adds up energy and CO₂ through a product's life; Make finds the processes that can make the part and what it costs; Microstructure shows the typical structure of every class of material and measures your micrographs and generates synthetic grain structures; Crystal has the elements on a periodic table, compositions, and crystal calculators from spacings to X-ray patterns; EBSD opens orientation maps; DIC turns displacement fields into strain maps and links them to EBSD grains; Testing turns your tensile, hardness, fatigue and creep data into results and into a material of your own; Diffraction reads measured X-ray patterns, fits their peaks and works out crystallite size and strain, and calculates the patterns of crystal structures from CIF files, and identifies the phases of a sample against the Crystallography Open Database; Corrosion draws E–pH (Pourbaix) diagrams from referenced thermodynamic data and works out galvanic couples, corrosion kinetics, rates and allowances.",
-    "Every material is a bubble spanning its range of values. Limits, index lines, bands, boxes and shapes narrow the field; the materials that pass are ranked, and every one that fails says why. Compare the best, print a report, and add, import and share your own materials. corrosion and heat treatment modules are on the way."
+    "Every material is a bubble spanning its range of values. Limits, index lines, bands, boxes and shapes narrow the field; the materials that pass are ranked, and every one that fails says why. Compare the best, print a report, and add, import and share your own materials. Heat treatment and phase diagrams are on the way."
   ],
   "steps": [
     {
@@ -34,7 +34,7 @@
     "Compare up to six materials with a radar chart, and print a selection report with the charts, shortlist, eco audit, manufacture and datasheets. Your own materials and databases, spreadsheet and CSV import and export, SI or imperial units.",
     "A command line beside the app, and a connection for AI assistants (Model Context Protocol): search materials, read datasheets with their sources, run a selection, the eco audit and process selection.",
     "A guide of about thirty pages with numbered pictures, in the app and on every release page.",
-    "Modules sharing one library: Library, Select, Eco, Make, Microstructure and Crystal, with a switcher.",
+    "Modules sharing one library, all in the sidebar by area, with the open module's pages as numbered steps that say what is still missing, and each module's own ribbon commands.",
     "The 118 elements on a periodic table, compositions in weight and atom percent, and crystal calculators: spacings, angles, X-ray powder patterns and stereographic projections.",
     "Testing: tensile results with statistics, hardness statistics, S–N curves with Basquin's law and creep rupture on a Larson–Miller plot; the results become a material of your own.",
     "Image analysis of micrographs: calibrate from the scale bar, then phase fraction, porosity, particles, grain size with G, graphite nodularity and coating thickness.",
@@ -59,17 +59,9 @@
   ],
   "roadmap": [
     {
-      "v": "0.3.27",
-      "title": "Find your way",
-      "when": "Next",
-      "items": [
-        "Modules always in the sidebar with the open module's pages as numbered steps (done, to do, what is missing); each module's own ribbon commands."
-      ]
-    },
-    {
       "v": "0.3.28",
       "title": "Icons",
-      "when": "Soon",
+      "when": "Next",
       "items": [
         "Two-tone icons that follow the theme; one icon for each module and page."
       ]

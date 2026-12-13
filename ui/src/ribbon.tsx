@@ -1,7 +1,7 @@
-// Title bar, quick access toolbar, Tell Me and the ribbon (Home, Select, Chart, Data, Report, View,
-// Help, and Chart Tools › Format while a chart is open).
+// Title bar, quick access toolbar, Tell Me and the ribbon: each module's own Home tab, Select's
+// Select, Chart and Report tabs, View and Help, and Chart Tools › Format while a chart is open.
 import { For, Show, JSX, createSignal, createMemo, onMount } from "solid-js";
-import { call, out, tab, setTab, setBackstage, openMenu, Item, closeDialog, openDialog, theme, setTheme, view, show, chart, setChart, P, setChartId, db, openSheet, setCur, goals, setGoal, imperial, setUnits, cur } from "./store";
+import { call, out, tab, setTab, toast, setBackstage, openMenu, Item, closeDialog, openDialog, theme, setTheme, view, show, chart, setChart, P, setChartId, db, openSheet, setCur, goals, setGoal, imperial, setUnits, cur } from "./store";
 import { C, ALL_CMDS } from "./cmds";
 import * as D from "./dialogs";
 import { Icon } from "./ui";
@@ -14,8 +14,9 @@ import { restartEngine } from "./graph";
 import { editFormulas } from "./formula";
 import { exportResults } from "./stages";
 import { importMaterials, openDatabase, saveMine } from "./importer";
-import { greener } from "./eco";
-import { moduleOf } from "./modules";
+import { greener, exportEco } from "./eco";
+import { ACTS, moduleOf } from "./modules";
+import { step } from "./side";
 
 const GH = "https://github.com/Edgar-Mendonca/Datum-Atlas";
 const B = (p: { i: string; l: string; run?: (e: MouseEvent) => void; big?: boolean; on?: boolean; off?: boolean; dd?: (e: MouseEvent) => void; title?: string; soon?: boolean }) => p.big && p.run && p.dd ? (
@@ -79,7 +80,7 @@ export const TitleBar = (p: { update: string | null }) => (
     </div>
     <nav class="tabs">
       <button class="file" onClick={() => setBackstage("home")}>File</button>
-      <For each={([["home", "Home"], ["select", "Select"], ["chart", "Chart"], ["data", "Data"], ["report", "Report"], ["view", "View"], ["help", "Help"]] as [string, string][]).filter(([k]) => k === "view" || k === "help" || moduleOf(view()).tabs.includes(k))}>{([k, l]) => <button classList={{ on: tab() === k }} onClick={() => setTab(k)}>{l}</button>}</For>
+      <For each={([["home", "Home"], ["select", "Select"], ["chart", "Chart"], ["report", "Report"], ["view", "View"], ["help", "Help"]] as [string, string][]).filter(([k]) => k === "view" || k === "help" || moduleOf(view()).tabs.includes(k))}>{([k, l]) => <button classList={{ on: tab() === k }} onClick={() => setTab(k)}>{l}</button>}</For>
       <Show when={view() === "charts"}><div class="ctxgrp"><small>Chart Tools</small><button classList={{ on: tab() === "format" }} onClick={() => setTab("format")}>Format</button></div></Show>
     </nav>
   </header>
@@ -110,9 +111,33 @@ const goalMenu = (): Item[] => [{ label: "Explore (no goal)", on: !chart()?.goal
   "-", { label: "What is a design goal?", icon: "info", run: () => helpCard("goal") }];
 const chartsMenu = (): Item[] => P().charts.map(c => ({ label: c.name, on: c.id === chart()?.id, run: () => { setChartId(c.id); show("charts"); } }));
 const sels = () => chart()?.sels ?? [];
+const mod = () => moduleOf(view()).id;
+/** Presses the open page's own button (modules.ts ACTS); when the page does not show it yet, says what is missing. */
+const press = (sel: string, l: string) => { const b = document.querySelector<HTMLElement>(`.content ${sel}`); if (b && !(b as HTMLButtonElement).disabled) b.click(); else toast(`${l}: not available yet. ${step(view())[1] || "The page does not show it now."}`); };
+const name = () => moduleOf(view()).pages.find(x => x[0] === view())?.[2] ?? "";
+const FileG = () => <G l="File"><S><B i="save" l="Save" run={() => C.save()} /><B i="print" l="Print" run={C.print} /><B i="search" l="Tell Me" title="Find a command or a material (Ctrl+K)" run={palette} /></S></G>;
+/** A module's Home tab: the open page's commands (big for the first two), then Save, Print and Tell Me. */
+const ModHome = () => (
+  <>
+    <Show when={ACTS[view()]}>{a => <G l={name()}><For each={a()}>{([i, l, sel, t], k) => k() < 2 ? <B big i={i} l={l} title={t} run={() => press(sel, l)} /> : null}</For>
+      <Show when={a().length > 2}><S><For each={a().slice(2)}>{([i, l, sel, t]) => <B i={i} l={l} title={t} run={() => press(sel, l)} />}</For></S></Show></G>}</Show>
+    <G l="Pages"><For each={moduleOf(view()).pages}>{([v, i, l], k) => <B big={moduleOf(view()).pages.length < 4} i={i} l={`${k() + 1} ${l}`} on={view() === v} title={`${l}: ${step(v)[1] || "open the page"}`} run={() => show(v)} />}</For></G>
+    <FileG />
+  </>
+);
 export const Ribbon = () => (
   <section class="ribbon" ref={fitRibbon}>
-    <Show when={tab() === "home"}>
+    <Show when={tab() === "home" && !["select", "library", "eco", "make"].includes(mod())}><ModHome /></Show>
+    <Show when={tab() === "home" && mod() === "eco"}>
+      <G l="Eco audit"><B big i="eco" l="Eco Audit" title="Energy and CO₂ through the product's life" run={() => show("eco")} /><B big i="eco" l="Greener Substitutes" title="Materials that do the job of the selected one with less CO₂" run={() => greener(cur())} />
+        <S><B i="export" l="To a Spreadsheet" title="Every option, phase and part, as .xlsx" run={() => exportEco("xlsx")} /><B i="export" l="CSV" run={() => exportEco("csv")} /></S></G>
+      <G l="Materials"><S><B i="tree" l="Browse" run={() => show("browse")} /><B i="datasheet" l="Datasheet" run={C.sheet} /></S></G><FileG />
+    </Show>
+    <Show when={tab() === "home" && mod() === "make"}>
+      <G l="Process"><B big i="process" l="Process Selection" title="Which processes can make your part, and what it costs" run={() => show("process")} /><B big i="list" l="Processes" title="Every process record" run={() => show("processes")} /><S><B i="bar" l="Cost Model" title="Cost per part against batch size" run={() => show("process")} /></S></G>
+      <G l="Materials"><S><B i="tree" l="Browse" run={() => show("browse")} /><B i="datasheet" l="Datasheet" run={C.sheet} /></S></G><FileG />
+    </Show>
+    <Show when={tab() === "home" && mod() === "select"}>
       <G l="Start"><B big i="setup" l="Setup" title="The requirements: function, constraints, objective" run={() => show("setup")} /><B big i="goal" l="Design Goal" title="Pick what the part must do; the chart, line and limits follow" dd={e => openMenu(e, goalMenu())} /><B big i="atlas" l="Property Chart" run={() => show("charts")} dd={e => openMenu(e, chartsMenu())} /></G>
       <G l="Select"><B big i="filter" l="Add Limit" title="A minimum or maximum value" run={C.addLimit} /><B big i="index" l="Selection Line" run={() => C.line(chart() ? activeLine(chart()!)?.slope ?? 2 : 2)} dd={e => openMenu(e, lineMenu())} /><B big i="results" l="Results" run={() => show("results")} /></G>
       <G l="Materials"><S><B i="tree" l="Browse" run={() => show("browse")} /><B i="datasheet" l="Datasheet" run={C.sheet} /><B i="material" l="Add Material" run={C.addMaterial} /></S></G>
@@ -139,10 +164,11 @@ export const Ribbon = () => (
       <G l="Families"><S><B i="eye" l="Show All Families" run={() => setChart(c => { c.hidden = []; })} /><B i="tag" l="Labels" on={!!chart()?.labels} run={() => setChart(c => { c.labels = !c.labels; })} /><B i="index" l="Guide Lines" on={!!chart()?.guides.length} run={() => setChart(c => { c.guides = c.guides.length ? [] : [1, 2, 3]; })} /></S></G>
       <G l="Style"><B big i="style" l="Chart Style" dd={e => openMenu(e, [["classic", "Classic (family colours)"], ["publication", "Publication (finer)"], ["mono", "Mono (greys and dashes, for print)"]].map(([k, l]) => ({ label: l, on: chart()?.style === k, run: () => setChart(c => { c.style = k; }) })))} /><S><B i="style" l="Publication" on={chart()?.style === "publication"} run={() => setChart(c => { c.style = c.style === "publication" ? "classic" : "publication"; })} /><B i="style" l="Monochrome" on={chart()?.style === "mono"} run={() => setChart(c => { c.style = c.style === "mono" ? "classic" : "mono"; })} /></S></G>
     </Show>
-    <Show when={tab() === "data"}>
+    <Show when={tab() === "home" && mod() === "library"}>
       <G l="Materials"><B big i="tree" l="Browse" run={() => show("browse")} /><B big i="datasheet" l="Datasheet" run={C.sheet} /><B big i="material" l="Add Material" run={C.addMaterial} /></G>
       <G l="Databases"><B big i="db" l="Data" run={() => show("data")} /><B big i="source" l="Sources" run={() => show("sources")} /><S><B i="import" l="Import Spreadsheet / CSV" run={importMaterials} /><B i="export" l="Save My Materials" dd={e => openMenu(e, [{ label: "As a database (.datdb), to share", run: () => saveMine("datdb") }, { label: "As a spreadsheet (.xlsx)", run: () => saveMine("xlsx") }, { label: "As CSV", run: () => saveMine("csv") }])} /><B i="db" l="Open Database" run={openDatabase} /></S></G>
       <G l="Properties"><S><B i="fx" l="Formula Property" title="A property of your own: a formula of other properties" run={() => editFormulas()} /><B i="units" l={imperial() ? "Imperial Units" : "SI Units"} run={() => setUnits(imperial() ? "si" : "imperial")} /><N i="image" l="Pictures" id="A10" /></S></G>
+      <G l="Find"><S><B i="search" l="Find a Material" title="Search by name, designation, synonym or use (Ctrl+K)" run={palette} /><B i="save" l="Save" run={() => C.save()} /><B i="print" l="Print" run={C.print} /></S></G>
     </Show>
     <Show when={tab() === "report"}>
       <G l="Compare"><B big i="compare" l="Compare" title="Two to six materials side by side" run={() => show("compare")} /><B big i="radar" l="Radar Chart" run={() => show("compare")} /></G>

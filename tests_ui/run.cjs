@@ -14,11 +14,11 @@ const PAGE_MOD = { Setup: "Select", Charts: "Select", Stages: "Select", Results:
 /** Opens a page: switches module first when the page is in another module. */
 const goTo = async (p, t) => {
   if (t === "Eco") t = "Eco audit";
-  if (!(await p.$(`.side button[title="${t}"]`))) { await p.click(".side .modsw"); await p.click(`.menu button:has(span:text-is("${PAGE_MOD[t]}"))`); await p.waitForTimeout(250); }
-  await p.click(`.side button[title="${t}"]`);
+  if (!(await p.$(`.side .sstep[data-p="${t}"]`))) { await p.click(`.side .smod[data-m="${PAGE_MOD[t]}"]`); await p.waitForTimeout(250); }
+  await p.click(`.side .sstep[data-p="${t}"]`);
 };
 /** Opens a ribbon tab, opening a page of a module that has it first. */
-const tabTo = async (p, t) => { if (!(await p.$(`.tabs button:text-is("${t}")`))) await goTo(p, t === "Data" ? "Browse" : "Charts"); await p.click(`.tabs button:text-is("${t}")`); };
+const tabTo = async (p, t) => { if (t === "Data") { await goTo(p, "Browse"); t = "Home"; } if (!(await p.$(`.tabs button:text-is("${t}")`))) await goTo(p, t === "Data" ? "Browse" : "Charts"); await p.click(`.tabs button:text-is("${t}")`); };
 let failed = 0;
 /** The text of a page's engine graph, once it has drawn (and, if given, once it shows `want`). */
 const graphOfP = (p) => async (sel, want = "") => { await p.waitForFunction(([s, w]) => { const g = document.querySelector(`${s} .pgraph .gsvg svg`); return !!g && g.textContent.includes(w); }, [sel, want], { timeout: 60000 }).catch(() => {}); return p.textContent(`${sel} .pgraph .gsvg`).catch(() => ""); };
@@ -156,14 +156,12 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   check("a datasheet has a micrograph slot that says when there is none", (await p.textContent(".micrograph")).includes("No open-licence micrograph"));
   await p.click('.micrograph button:has-text("Typical structure")');
   await p.waitForTimeout(500);
-  check("“Typical structure” opens the Microstructure module on that material", (await p.textContent(".side .modsw")).includes("Micro") && !!(await p.$(".structpage .focus .micro svg")) && (await p.$$(".structpage .scard")).length >= 30);
-  await p.click(".side .modsw");
-  check("the module switcher lists the modules and the planned ones with their release", (await p.textContent(".menu")).includes("Library") && (await p.textContent(".menu")).includes("Heat treatment (0.3.31)"));
-  await p.keyboard.press("Escape"); await p.mouse.click(700, 500); await p.waitForTimeout(150);
+  check("“Typical structure” opens the Microstructure module on that material", (await p.textContent(".side .smod.on")).includes("Micro") && !!(await p.$(".structpage .focus .micro svg")) && (await p.$$(".structpage .scard")).length >= 30);
+  check("the sidebar lists the modules and the planned ones with their release", (await p.textContent(".side")).includes("Library") && (await p.textContent(".side .smod.soon")).includes("Heat treatment0.3.31"));
   // Crystal › Elements: the periodic table, an element card, colour by a property, composition.
   await goTo(p, "Elements");
   await p.waitForSelector(".elpage .el");
-  check("Crystal › Elements shows the 118 elements on a periodic table", (await p.$$(".elpage .pt .el")).length === 118 && (await p.textContent(".side .modsw")).includes("Crystal"));
+  check("Crystal › Elements shows the 118 elements on a periodic table", (await p.$$(".elpage .pt .el")).length === 118 && (await p.textContent(".side .smod.on")).includes("Crystal"));
   await p.click('.elpage .el:has(b:text-is("Cu"))');
   const card = await p.textContent(".elcard");
   check("clicking an element opens its card with values, sources and materials", card.includes("Copper") && card.includes("FCC") && card.includes("8,960 kg/m³") && card.includes("Standard atomic weights") && (await p.$$(".elcard .elmats button")).length > 0, card.slice(0, 300));
@@ -372,7 +370,7 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   await goTo(p, "Galvanic");
   const gset = async (row, name, lo, hi) => { await p.fill(`.corrpage .${row} .gname`, name); await p.press(`.corrpage .${row} .gname`, "Tab"); await p.fill(`.corrpage .${row} .gmin`, lo); await p.press(`.corrpage .${row} .gmin`, "Tab"); await p.fill(`.corrpage .${row} .gmax`, hi); await p.press(`.corrpage .${row} .gmax`, "Tab"); };
   await gset("ga", "Zinc", "-1.03", "-0.98"); await gset("gb", "Copper", "-0.36", "-0.28");
-  await p.fill(".corrpage .garea", "10"); await p.press(".corrpage .garea", "Tab"); await p.waitForSelector(".corrpage .gres");
+  await p.fill(".corrpage .garea", "10"); await p.press(".corrpage .garea", "Tab"); await p.waitForSelector(".corrpage .gres"); await p.waitForFunction(() => document.querySelector(".corrpage .gde")?.textContent === "0.685 V" && document.querySelector(".corrpage section.panel")?.textContent.includes("small anode"), null, { timeout: 10000 }).catch(() => {});
   check("a galvanic couple: zinc corrodes, 0.685 V, severe, the area warning", (await p.textContent(".corrpage .ganode")) === "Zinc" && (await p.textContent(".corrpage .gde")) === "0.685 V" && (await p.textContent(".corrpage .grisk")).startsWith("Severe") && (await p.textContent(".corrpage section.panel")).includes("concentrates the attack on the small anode"), await p.textContent(".corrpage section.panel"));
   await goTo(p, "Kinetics"); await p.click(".corrpage .kex"); await p.waitForSelector(".corrpage .kbest");
   check("made-up oxidation data fit the parabolic law best", (await p.textContent(".corrpage .kbest")).includes("Parabolic"), await p.textContent(".corrpage .kfits"));
@@ -458,7 +456,7 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   check("the accepted phases are kept with the project", await p.evaluate(async () => (await window.__TAURI__.core.invoke("state")).project.research.xrd?.settings?.phaseid?.chosen?.length === 2));
   await shot("xrd-phaseid");
   await goTo(p, "Browse");
-  check("each module shows only its pages, and its ribbon tabs", !(await p.$('.side button[title="Charts"]')) && !(await p.$('.tabs button:text-is("Chart")')) && !!(await p.$('.tabs button:text-is("Data")')));
+  check("each module shows only its steps, and its own Home tab", !(await p.$('.side .sstep[data-p="Charts"]')) && !(await p.$('.tabs button:text-is("Chart")')) && !!(await p.$('.ribbon .grp .cap:text-is("Databases")')));
   await goTo(p, "Charts");
   await p.waitForTimeout(300);
   check("your material is on the chart", !!(await p.$('.cbox ellipse.bub[data-id="u-1"]')));
@@ -694,8 +692,13 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
       const over = await p.$eval(".ribbon", e => e.scrollWidth - e.clientWidth);
       if (over > 1) check(`ribbon ${t} fits at ${w}px`, false, `${over}px over`);
     }
+    for (const t of ["Tensile", "Images", "Generator", "Patterns", "Phase ID", "Maps", "Strain maps", "Eco audit", "Process", "Browse"]) {
+      await goTo(p, t); await p.waitForTimeout(80);
+      const over = await p.$eval(".ribbon", e => e.scrollWidth - e.clientWidth);
+      if (over > 1) check(`ribbon Home of ${t} fits at ${w}px`, false, `${over}px over`);
+    }
   }
-  check("every ribbon tab fits at 1280 and 1600 px", true);
+  check("every ribbon tab, and each module's Home, fits at 1280 and 1600 px", true);
   await p.setViewportSize({ width: 1440, height: 900 });
   // Eco audit: start one, a part, its phases; a lighter copy and where it breaks even; greener substitutes.
   await tabTo(p, "Report");
@@ -736,6 +739,8 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   check("greener substitutes say their basis", gd.includes("Greener substitutes") && gd.includes("Basis"), gd.slice(0, 300));
   await p.keyboard.press("Escape");
   // Process selection: a cast aluminium part; reasons for the others; the cost chart; records.
+  check("Eco's Home tab has its own commands", !!(await p.$('.ribbon button[title^="Every option, phase and part"]')) && !(await p.$('.ribbon button:has-text("Design Goal")')));
+  await goTo(p, "Processes");
   await p.click('.ribbon button[title^="Which processes can make"]');
   await p.waitForTimeout(300);
   check("Process Selection opens its page", !!(await p.$(".procpage")));
@@ -806,7 +811,7 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   const allMods = ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Crystal", "Diffraction", "EBSD", "DIC"];
   check("modules in three areas, each module once, Heat treatment shown as planned", areas.length === 3 && areas.flatMap(a => a[1]).filter(n => n !== "Heat treatment").sort().join() === [...allMods].sort().join() && (await p.textContent(".home .mtile.soon")).includes("Heat treatment"), JSON.stringify(areas));
   await p.click('.home .mtile:has(b:text-is("Diffraction"))'); await p.waitForTimeout(300);
-  check("a module tile opens that module's first page", !(await p.$(".bs")) && (await p.textContent(".side .modsw")).includes("XRD") && !!(await p.$('.side button.on[title="Patterns"]')));
+  check("a module tile opens that module's first page", !(await p.$(".bs")) && (await p.textContent(".side .smod.on")).includes("Diffraction") && !!(await p.$('.side .sstep.on[data-p="Patterns"]')));
   await openHome();
   check("Recent says what will appear there when empty", (await p.textContent(".home .hsec:last-child")).includes("Projects you open or save appear here"));
   for (const [chip, n] of [["Research", 5], ["Lab and test data", 4], ["All", 9]]) { await p.click(`.home .chips button:text-is("${chip}")`); await p.waitForTimeout(100); check(`Examples: the ${chip} chip shows ${n}`, (await p.$$(".home .mtiles.ex .mtile")).length === n); }
@@ -825,8 +830,44 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   await p.setViewportSize({ width: 1440, height: 900 });
   await p.click(".home .start.pri");
   await p.waitForFunction(() => !document.querySelector(".bs") && document.querySelectorAll(".cbox ellipse.bub, .cbox rect.bar").length >= 100, null, { timeout: 10000 }).catch(() => {});
-  const ns = await p.evaluate(() => [!!document.querySelector(".bs"), document.querySelectorAll(".cbox ellipse.bub, .cbox rect.bar").length, document.querySelector(".side button.on")?.title]);
+  const ns = await p.evaluate(() => [!!document.querySelector(".bs"), document.querySelectorAll(".cbox ellipse.bub, .cbox rect.bar").length, document.querySelector(".side .sstep.on")?.dataset.p]);
   check("New selection opens a blank selection on its chart", !ns[0] && ns[1] >= 100 && ns[2] === "Charts", JSON.stringify(ns));
+
+  // 0.3.27 Find your way: every module in the sidebar by area, the open module's pages as numbered
+  // steps that say what is missing, Next, each module's own Home tab, the sidebar folded to icons.
+  const sideList = await p.$$eval(".side .sarea, .side .smod", es => es.map(e => e.classList.contains("sarea") ? "#" + e.textContent : (e.dataset.m ?? e.querySelector("span").textContent)));
+  check("the sidebar: three areas with every module once, Heat treatment planned", sideList.join() === "#Choose materials,Library,Select,Eco,Make,#Lab and test data,Testing,Microstructure,Corrosion,Heat treatment,#Research,Crystal,Diffraction,EBSD,DIC", sideList.join());
+  const steps = await p.$$eval(".side .sstep", es => es.map(e => [e.querySelector("b").textContent, e.dataset.p, e.className.replace("sstep", "").trim(), e.title]));
+  check("Select's pages are steps 1 to 7 in the order of work", steps.map(x => x[0] + x[1]).join() === "1Setup,2Charts,3Stages,4Results,5Compare,6Index,7Report", JSON.stringify(steps));
+  check("a step done is marked, and one waiting says what it needs", steps[1][2].includes("done") && steps[3][2].includes("wait") && steps[3][3].includes("Add a selection stage first"), JSON.stringify(steps));
+  await goTo(p, "Patterns"); await p.waitForTimeout(200);
+  const wait = await p.$eval('.side .sstep[data-p="Peaks"]', e => [e.className, e.title]);
+  check("Diffraction: Peaks waits for a pattern and says so", wait[0].includes("wait") && wait[1].includes("Open a pattern first"), JSON.stringify(wait));
+  check("Next names the next step that can be done now", (await p.textContent(".side .snext")).includes("3. Phases"), await p.textContent(".side .snext").catch(() => ""));
+  check("Diffraction's Home tab has its own commands and none of Select's", !!(await p.$('.ribbon button[title^="A measured X-ray pattern"]')) && !(await p.$('.ribbon button:has-text("Design Goal")')) && !(await p.$('.tabs button:text-is("Select")')));
+  await p.click('.ribbon .grp:has(.cap:text-is("Pages")) button:has-text("Peaks")'); await p.waitForTimeout(200);
+  await p.click('.ribbon button[title^="The peaks found"]'); await p.waitForTimeout(200);
+  check("a ribbon command the page cannot run yet says what is missing", (await p.textContent("#toast")).includes("Open a pattern first"), await p.textContent("#toast").catch(() => ""));
+  await goTo(p, "Patterns");
+  await p.click('.ribbon button[title^="A made-up pattern"]'); await p.waitForSelector(".xrdpage .pgraph", { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(400);
+  const after = await p.$$eval(".side .sstep", es => es.map(e => e.dataset.p + ":" + e.className.replace("sstep", "").trim()));
+  check("the ribbon's Example opens the pattern; Patterns is done and Peaks no longer waits", after[0].includes("done") && !after[1].includes("wait"), JSON.stringify(after));
+  await p.click(".side .snext"); await p.waitForTimeout(200);
+  check("Next opens that step", (await p.$eval(".side .sstep.on", e => e.dataset.p)) === "Peaks");
+  await p.click(".side .sslim"); await p.waitForTimeout(150);
+  check("« folds the sidebar to icons, and » brings the names back", (await p.$eval(".side", e => e.getBoundingClientRect().width)) < 60 && !(await p.isVisible(".side .smod.on span")));
+  await p.click(".side .sslim"); await p.waitForTimeout(150);
+  await p.setViewportSize({ width: 1280, height: 720 });
+  const hidden = [];
+  for (const m of ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Crystal", "Diffraction", "EBSD", "DIC"]) {
+    await p.click(`.side .smod[data-m="${m}"]`); await p.waitForTimeout(150);
+    const ok = await p.$eval(".side", s => { const r = s.getBoundingClientRect(), l = [...s.querySelectorAll(".ssteps .sstep")].pop().getBoundingClientRect(), t = s.querySelector(".smod.on").getBoundingClientRect(); return t.top >= r.top - 1 && l.bottom <= r.bottom + 1; });
+    if (!ok) hidden.push(m);
+  }
+  check("at 1280×720 every module's steps are in sight when it opens", !hidden.length, hidden.join());
+  await goTo(p, "Tensile"); await p.waitForTimeout(200);
+  await shot("side-0327");
+  await p.setViewportSize({ width: 1440, height: 900 });
 
   // No commercial product names anywhere in the window (FAMILY §13): every page, ribbon tab,
   // dialog and ? card, with tooltips. Formats the app reads or writes (.xlsx, CSV, SVG…) are fine.

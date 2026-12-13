@@ -57,7 +57,7 @@ export const StrainPage = () => {
       <div class="ttools">
         <button class="btn dopen" onClick={() => load("dic_open")}>Open a displacement field…</button>
         <button class="btn dex" onClick={() => load("dic_example")}>Example (made-up field)</button>
-        <Show when={dicField()}><button class="btn sm" onClick={save}>Save as picture</button><button class="btn sm dforget" onClick={() => forget("dic")} title="Take the field out of this project (Undo brings it back)">Remove from the project</button></Show>
+        <Show when={dicField()}><button class="btn sm dsave" onClick={save}>Save as picture</button><button class="btn sm dforget" onClick={() => forget("dic")} title="Take the field out of this project (Undo brings it back)">Remove from the project</button></Show>
         <Show when={busy()}><span class="muted small dbusy">working…</span></Show>
       </div>
       <Show when={dicField()} fallback={<p class="muted tempty">Open a displacement field exported from your DIC software: a CSV, text or spreadsheet file with columns x, y, u and v (one length unit). Or try the made-up example.</p>}>{f => <div class="imgrid">

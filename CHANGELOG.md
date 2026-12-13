@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.27 — 2026-12-13
+
+The second of five releases that make the window clearer: one always sees which module and which step one is in, and what comes next.
+
+**Sidebar**
+- **Every module, always in sight**, grouped by area as on the Home page: choosing materials, lab and test data, research. Heat treatment shows with the release that brings it. Click a module to open it.
+- **The open module's pages as numbered steps**, in the usual order of work. A step that is done has a light green ground; a step that needs an earlier one is dimmed (Peaks waits for a pattern, Results for a selection stage). Point at a step to read what is still missing.
+- **Next**, under the steps, names the next step that can be done now and opens it.
+- **«** folds the sidebar to icons for more room; **»** brings the names back. The **?** explains the steps.
+- At 1280×720 the open module's steps stay in sight; the sidebar scrolls to them when a module opens.
+
+**Ribbon**
+- **Each module has its own Home tab.** Lab and research modules show the open page's commands (open a file, the example, export, remove, make a material) and the module's pages; Library shows its materials and databases; Eco and Make their own commands. Select's commands stay with Select.
+- A command the page cannot run yet says what is missing (for example "Open a pattern first").
+- The Data tab is now Library's Home; the Report tab belongs to Select.
+
+**Checked**
+- UI tests: the modules in the sidebar by area, Select's seven steps in order, a step done and a step waiting with what it needs, Next naming and opening the next step, Diffraction's and Eco's own Home tabs without Select's commands, a ribbon command that cannot run yet, the ribbon's Example opening a pattern and marking its step done, folding the sidebar, every module's steps in sight at 1280×720, each module's Home tab fitting at 1280 and 1600 pixels.
+- A galvanic-couple test now waits for the final answer instead of reading one that was still on its way.
+
 ## 0.3.26 — 2026-12-13
 
 The first of five releases that make the window clearer: a Home page in sections, the way the other Datum apps now open.

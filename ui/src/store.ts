@@ -63,7 +63,8 @@ export const [query, setQuery] = createSignal("");
 export const chart = (): Chart | undefined => out()?.project.charts.find(c => c.id === chartId()) ?? out()?.project.charts[0];
 export const chartOut = (id = chart()?.id): ChartOut | undefined => out()?.charts.find(c => c.id === id);
 const fixChart = () => { const cs = out()?.project.charts ?? []; if (!cs.some(c => c.id === chartId())) setChartId(cs[0]?.id ?? 0); };
-export const show = (v: View) => { setView(v); if (v === "charts") setTab("chart"); else if (v === "browse" || v === "datasheet" || v === "data" || v === "sources") setTab("data"); else if (v === "stages" || v === "results" || v === "index") setTab("select"); else if (v === "report" || v === "compare") setTab("report"); else if (v === "eco" || v === "processes" || v === "process") setTab("report"); else if (v === "micro" || v === "elements" || v === "calc" || v === "tensile" || v === "hardness" || v === "fatigue" || v === "creep" || v === "images" || v === "synth" || v === "ebsd" || v === "ebsdgrains" || v === "polefig" || v === "dic" || v === "bygrain" || v === "pourbaix" || v === "galvanic" || v === "kinetics" || v === "xrdpatterns" || v === "xrdpeaks" || v === "xrdphases" || v === "xrdid") setTab("home"); };
+/** Opens a page and its ribbon tab: the chart's, Select's own tabs for its pages, else the module's Home. */
+export const show = (v: View) => { setView(v); setTab(v === "charts" ? "chart" : v === "stages" || v === "results" || v === "index" ? "select" : v === "report" || v === "compare" ? "report" : "home"); };
 export const openSheet = (id: string) => { setCur(id); show("datasheet"); };
 /** Did a material fail the stages? (greyed on charts) */
 export const failed = () => { const s = new Set<string>(); const r = out()?.results; if (r && r.stages.length) r.rows.forEach(x => { if (!x.pass) s.add(x.id); }); return s; };
