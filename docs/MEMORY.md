@@ -7,7 +7,7 @@
 | --- | --- |
 | **Product** | Datum Atlas: a Windows desktop app for materials selection and property charts (the property-chart method): find the right material, understand why (performance indices, trade-offs), compare candidates, document the decision |
 | **Family** | Third Datum app after Datum Plan (`Edgar-Mendonca/Datum-Plan`) and Datum Plot (`Edgar-Mendonca/Datum-Plot`). Design and workflow: [Datum-Plan/docs/FAMILY.md](https://github.com/Edgar-Mendonca/Datum-Plan/blob/HEAD/docs/FAMILY.md). Brief: [Datum-Plan/docs/briefs/DATUM-ATLAS.md](https://github.com/Edgar-Mendonca/Datum-Plan/blob/HEAD/docs/briefs/DATUM-ATLAS.md). Plan's code is the reference implementation: copy, don't reinvent. |
-| **Current version** | **0.3.25** (released 2026-11-19: https://github.com/Edgar-Mendonca/Datum-Atlas/releases/tag/v0.3.25). Plans: [PLAN-0.6.md](PLAN-0.6.md) (research brainstorm), [PLAN-0.1.md](PLAN-0.1.md), [PLAN-0.1.1.md](PLAN-0.1.1.md), [PLAN-0.2.0.md](PLAN-0.2.0.md), [PLAN-0.3.0.md](PLAN-0.3.0.md), [PLAN-0.4.0.md](PLAN-0.4.0.md) (0.3.1–0.3.10) |
+| **Current version** | **0.3.25** (released 2026-11-19: https://github.com/Edgar-Mendonca/Datum-Atlas/releases/tag/v0.3.25). Plans: [PLAN-0.8.md](PLAN-0.8.md) (a clearer window: the family's new look and workflow, questions open), Plans: [PLAN-0.6.md](PLAN-0.6.md) (research brainstorm), [PLAN-0.1.md](PLAN-0.1.md), [PLAN-0.1.1.md](PLAN-0.1.1.md), [PLAN-0.2.0.md](PLAN-0.2.0.md), [PLAN-0.3.0.md](PLAN-0.3.0.md), [PLAN-0.4.0.md](PLAN-0.4.0.md) (0.3.1–0.3.10) |
 | **Installer** | NSIS `.exe`, per-user: **2.9 MB** (0.3.0 and 0.2.0; 2.2 MB in 0.1.0); UI bundle 182 kB JS |
 | **Repo** | `Edgar-Mendonca/Datum-Atlas` · working branch `claude/bold-volta-90lu2c` |
 | **Identity** | Accent **Violet** (`--blue #6C4AB6`, `--blue2 #5A3C9C`, `--sky #C9B8EE`, `--pale #F0EBFA`, `--sel #E5DCF6`, `--sel2 #CDBDEE`; dark `--blue #A58BEA`, File sidebar dark `#3A2766`) · files `.datlas` (projects), `.datdb` (user databases) · identifier `com.edgarmendonca.datumatlas` · installer `DatumAtlas-x.y.z-setup.exe` · logo `docs/brand/datum-atlas-icon.svg` (since 0.3.5: a violet globe whose surface is a grain map, meridian and equator, one amber `#F2B233` grain; icons made with `npx tauri icon` from a 1024 px render) |
@@ -666,6 +666,12 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 - 2026-11-15: Research data (micrograph, EBSD map, DIC field) lives in the project file, compressed, not beside it as linked files: one file to send or archive, and it opens the same on another computer. The window never receives the packed data.
 - 2026-11-15: Python engine bundled in the installer exactly as Datum Plot and Datum Sim do it (embeddable CPython 3.13 + pinned wheels as a runtime pack, unpacked on first start into local app data, JSON-line workers driven by the Rust engine). Live charts stay in the window; matplotlib draws the analysis graphs and publication figures. See PLAN-0.6 §7.
 - 2026-11-13: Outside projects (the user's university repositories and others) are used for ideas and to check results only. Atlas writes its own code from textbook methods and published papers, cited like values; no code or data files are copied, so no code credit is owed.
+
+### 2026-12-13: Session 19 (plan for a clearer window)
+- The user: Atlas has not been touched for a while; the other apps (Plan, Plot, Mesh, Flow) have had a lot of UI work (home page, icon colours, workflow of each part, ease of access); study them and plan how Atlas's window can be made clearer first.
+- Read the family hub (FAMILY.md moved to Edgar-Mendonca/Datum; Plan's copy is now a link) and the four apps' code, MEMORY and CHANGELOG; ran the UI tests with screenshots of the current window.
+- Found: Home leads with 11 module cards and puts starting below the fold; the module switch is hidden; eight modules show the Select module's ribbon commands (Design Goal on the Tensile page); pages have no order or state; 13 icons stand for several things, all in one hard-coded tint; no hints, status in words, ribbon collapse or aria labels.
+- Wrote [PLAN-0.8.md](PLAN-0.8.md): five small UI releases (0.3.26 Home, 0.3.27 find your way, 0.3.28 icons, 0.3.29 guidance, 0.3.30 access), Heat treatment after them; seven questions. Nothing built yet.
 
 ## 5. Known limits and next steps
 
