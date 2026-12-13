@@ -91,6 +91,8 @@ The ribbon at a glance:
 3. **Next** opens the next step that can be done now.
 4. **«** folds the sidebar to icons for more room; **»** brings the names back. The **?** explains the steps.
 
+Every module and page has an icon of its own, in two tones: a dark outline, a soft fill that says what kind of thing it is, and one spot of violet. The fills turn deep in the dark theme.
+
 Steps are a guide, not a lock: any page opens at any time. Each module has its own **Home** tab on the ribbon: the open page's commands (open a file, the example, export, remove), the module's pages, and Save, Print and Tell Me. Select keeps its **Select**, **Chart** and **Report** tabs; **File**, **View** and **Help** are always there. One project file holds the work of every module.
 
 | Module | Pages | What it is for |

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.28 — 2026-12-13
+
+The third of five releases that make the window clearer: icons in the family's two-tone style, so they are quicker to tell apart.
+
+**Icons**
+- **Two-tone, as in the other Datum apps:** a dark outline, a soft fill that says what kind of thing it is (blue, green, orange, red, yellow, violet) and one spot of the Violet accent. Red, green and orange accents keep their meaning (delete, add, warn).
+- **The fills follow the theme:** pale in the light theme, deep in the dark one. On the violet File page bar the icons are white.
+- **One icon of its own for every module and page.** New ones: a target for Select, a hammer for Make, a test specimen for Testing, a microscope for Microstructure, a drop for Corrosion, a flame for Heat treatment, a beam on a crystal for Diffraction, a beam on a tilted sample for EBSD, a deformed grid for DIC; and for the pages a stress–strain curve, an indenter, an S–N wave, a creep curve, an E–pH diagram, a galvanic couple, a periodic table, a lattice plane, a pattern, a peak, a CIF file, phase matching, an orientation map, grain boundaries, a pole figure, a strain map and strain by grain.
+- The Home tiles, the examples, the sidebar and the ribbon all use them.
+
+**Checked**
+- UI tests: every module and page has an icon of its own (46 in all), every icon in the window is drawn, the fills change with the theme.
+
 ## 0.3.27 — 2026-12-13
 
 The second of five releases that make the window clearer: one always sees which module and which step one is in, and what comes next.

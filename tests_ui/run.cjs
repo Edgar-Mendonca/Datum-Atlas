@@ -865,6 +865,18 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
     if (!ok) hidden.push(m);
   }
   check("at 1280×720 every module's steps are in sight when it opens", !hidden.length, hidden.join());
+  // 0.3.28 Icons: one of its own for each module and page, every one in the sprite, fills that follow the theme.
+  const icons = [];
+  for (const m of ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Crystal", "Diffraction", "EBSD", "DIC"]) {
+    await p.click(`.side .smod[data-m="${m}"]`); await p.waitForTimeout(80);
+    icons.push(...await p.$$eval(".side .smod.on use, .side .sstep use", us => us.map(u => u.getAttribute("href"))));
+  }
+  const dup = icons.filter((x, i) => icons.indexOf(x) !== i);
+  check("every module and page has an icon of its own", icons.length === 11 + 35 && !dup.length, `${icons.length} icons, repeated: ${dup.join()}`);
+  const lost = await p.evaluate(() => [...new Set([...document.querySelectorAll("use")].map(u => u.getAttribute("href")))].filter(h => !document.querySelector(h)));
+  check("every icon in the window is drawn", !lost.length, lost.join());
+  const fills = await p.evaluate(() => { const g = () => getComputedStyle(document.documentElement).getPropertyValue("--ic-b").trim(), t = document.documentElement.dataset.theme, l = (document.documentElement.dataset.theme = "light", g()), d = (document.documentElement.dataset.theme = "dark", g()); document.documentElement.dataset.theme = t; return [l, d, document.querySelectorAll("symbol [style*='--ic-']").length]; });
+  check("the icons' fills follow the theme (light and dark)", fills[0].toUpperCase() === "#CFE0FA" && fills[1].toUpperCase() === "#1D3A5E" && fills[2] > 150, JSON.stringify(fills));
   await goTo(p, "Tensile"); await p.waitForTimeout(200);
   await shot("side-0327");
   await p.setViewportSize({ width: 1440, height: 900 });

@@ -62,7 +62,7 @@ The user: "UI first, go with your recommendations, start 0.3.26 Home". So:
 2. Modules always visible in the sidebar, numbered steps under the open one (0.3.27).
 3. Home in the order Start, Modules, Templates, Examples, Recent.
 4. Plan's theme-variable icon scheme with the colour meanings in §5 (0.3.28).
-5. "Grading" is read as a graded look (strong and light buttons, steps that turn green when done), not colour gradients; to confirm when the user sees 0.3.27.
+5. "Grading" is a graded look (strong and light buttons, steps that turn green when done), not colour gradients: confirmed by the user on 2026-12-13 after a picture comparing the two.
 6. Hints and a walk-through per module (0.3.29); Plan's Help › Tutorial later if wanted.
 7. Nothing more for now.
 

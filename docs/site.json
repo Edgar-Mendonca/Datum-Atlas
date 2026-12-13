@@ -34,7 +34,7 @@
     "Compare up to six materials with a radar chart, and print a selection report with the charts, shortlist, eco audit, manufacture and datasheets. Your own materials and databases, spreadsheet and CSV import and export, SI or imperial units.",
     "A command line beside the app, and a connection for AI assistants (Model Context Protocol): search materials, read datasheets with their sources, run a selection, the eco audit and process selection.",
     "A guide of about thirty pages with numbered pictures, in the app and on every release page.",
-    "Modules sharing one library, all in the sidebar by area, with the open module's pages as numbered steps that say what is still missing, and each module's own ribbon commands.",
+    "Modules sharing one library, all in the sidebar by area, with the open module's pages as numbered steps that say what is still missing, each module's own ribbon commands, and a two-tone icon for every module and page that follows the light or dark theme.",
     "The 118 elements on a periodic table, compositions in weight and atom percent, and crystal calculators: spacings, angles, X-ray powder patterns and stereographic projections.",
     "Testing: tensile results with statistics, hardness statistics, S–N curves with Basquin's law and creep rupture on a Larson–Miller plot; the results become a material of your own.",
     "Image analysis of micrographs: calibrate from the scale bar, then phase fraction, porosity, particles, grain size with G, graphite nodularity and coating thickness.",
@@ -59,17 +59,9 @@
   ],
   "roadmap": [
     {
-      "v": "0.3.28",
-      "title": "Icons",
-      "when": "Next",
-      "items": [
-        "Two-tone icons that follow the theme; one icon for each module and page."
-      ]
-    },
-    {
       "v": "0.3.29",
       "title": "Guidance",
-      "when": "Soon",
+      "when": "Next",
       "items": [
         "Hint cards, empty pages that offer the first step, a status line in words for each module, Getting Started for each module."
       ]
