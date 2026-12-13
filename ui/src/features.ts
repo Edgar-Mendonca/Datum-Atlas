@@ -3,7 +3,7 @@
 // feature ships, set its release to the shipping version and replace its planned command.
 import site from "../../docs/site.json";
 
-export const VERSION_NOW = "0.3.28";
+export const VERSION_NOW = "0.3.29";
 /** Releases out so far; the coming ones are read from docs/site.json (the family site reads it too). */
 const PAST: Record<string, string> = {
   "0.1.0": "Database, datasheets, property charts and selection", "0.1.1": "Design goals, units, search, bar charts, sources and ? help",
@@ -38,6 +38,7 @@ const PAST: Record<string, string> = {
   "0.3.26": "A Home page in sections",
   "0.3.27": "Every module in the sidebar, its pages as numbered steps",
   "0.3.28": "Two-tone icons, one for each module and page",
+  "0.3.29": "Hint cards, waiting steps, a status line in words, Getting Started per module",
 };
 export const RELEASES: Record<string, string> = { ...PAST, ...Object.fromEntries(site.roadmap.map(r => [r.v, r.title])) };
 /** For each coming release: when (Next, Soon, Later, Goal) and what it brings. */

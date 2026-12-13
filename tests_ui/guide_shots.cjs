@@ -13,7 +13,7 @@ const srv = http.createServer((q, r) => {
 const exe = path.join(__dirname, "../target/debug/examples/bridge" + (process.platform === "win32" ? ".exe" : ""));
 const eng = spawn(exe, [], { stdio: ["pipe", "pipe", "inherit"] }), waiting = [];
 readline.createInterface({ input: eng.stdout }).on("line", l => waiting.shift()(JSON.parse(l)));
-const PAGE_MOD = { Setup: "Select", Charts: "Select", Stages: "Select", Results: "Select", Compare: "Select", Index: "Select", Report: "Select", Browse: "Library", Datasheet: "Library", Data: "Library", Sources: "Library", "Eco audit": "Eco", Eco: "Eco", Process: "Make", Processes: "Make", Structures: "Microstructure", Elements: "Crystal", Lattice: "Crystal", Tensile: "Testing", Hardness: "Testing", Fatigue: "Testing", Creep: "Testing", Images: "Microstructure", Generator: "Microstructure", Maps: "EBSD", Grains: "EBSD", "Pole figures": "EBSD", "Strain maps": "DIC", "By grain": "DIC" };
+const PAGE_MOD = { Setup: "Select", Charts: "Select", Stages: "Select", Results: "Select", Compare: "Select", Index: "Select", Report: "Select", Browse: "Library", Datasheet: "Library", Data: "Library", Sources: "Library", "Eco audit": "Eco", Eco: "Eco", Process: "Make", Processes: "Make", Structures: "Microstructure", Elements: "Crystal", Lattice: "Crystal", Tensile: "Testing", Hardness: "Testing", Fatigue: "Testing", Creep: "Testing", Images: "Microstructure", Generator: "Microstructure", Maps: "EBSD", Grains: "EBSD", "Pole figures": "EBSD", "Strain maps": "DIC", "By grain": "DIC", "E–pH": "Corrosion", Galvanic: "Corrosion", Kinetics: "Corrosion", Patterns: "Diffraction", Peaks: "Diffraction", Phases: "Diffraction", "Phase ID": "Diffraction" };
 /** Opens a page: switches module first when the page is in another module. */
 const goTo = async (p, t) => {
   if (t === "Eco") t = "Eco audit";
@@ -30,6 +30,8 @@ const op = o => ask("apply", { op: o }).then(r => { if (r.err) throw new Error(r
   const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 });
   await p.exposeFunction("__engine", async (cmd, args) => ask(cmd, args));
   await p.addInitScript(() => {
+    // Hint cards start closed so the pages keep their layout; the 0.3.29 checks bring them back.
+    try { if (!sessionStorage.getItem("hints-set")) { localStorage.setItem("datum-atlas-hints-off", JSON.stringify(["library", "select", "eco", "make", "micro", "crystal", "xrd", "testing", "ebsd", "dic", "corrosion"])); sessionStorage.setItem("hints-set", "1"); } } catch { }
     const opts = { theme: "light", autosave: 0, beta: false, openLast: false, labels: false, guides: true, dpi: 300, units: "si", paper: "A4", landscape: true, company: "Northwind Engineering", logo: "" };
     const fixed = { options: opts, startup_file: null, recovery: null, check_update: null, recent: [], version: "0.3.3", copy_text: null, save_file: null };
     const engine = ["state", "apply", "history", "new_project", "templates", "database", "save_material", "delete_material", "goal_list", "databases", "open_database", "close_database", "import_preview", "import_materials", "eco_data", "substitutes", "processes", "microstructure", "elements", "composition", "crystal", "crystal_info", "tensile_read", "tensile_example", "lab_example", "test_material", "image_analyse", "image_example", "image_keep", "image_kept", "synth_generate", "synth_csv", "synth_ebsd", "ipf_key", "ebsd_open", "ebsd_example", "ebsd_draw", "ebsd_grains", "ebsd_figure", "dic_open", "dic_example", "dic_draw", "dic_profile", "dic_link", "dic_link_example", "corrosion_info", "pourbaix", "galvanic", "kinetics", "xrd_open", "xrd_example", "xrd_remove", "xrd_analyse", "xrd_plot", "cif_open", "cif_example", "cif_remove", "cif_pattern", "cod_status", "cod_download", "cod_import", "phase_search", "xrd_example_mix", "graph", "graph_export", "engine", "restart_engine"];
@@ -121,6 +123,10 @@ const op = o => ask("apply", { op: o }).then(r => { if (r.err) throw new Error(r
   await p.click('.micrograph button:has-text("Typical structure")'); await wait(900);
   await shot("structures", [[".structpage .focus", 1], [".structpage .sgrid", 2]]);
   await shot("modules", [[".side .smod.on", 1, 0, "right"], [".side .ssteps", 2, 0, "right"], [".side .snext", 3, 0, "right"], [".side .sslim", 4, 0, "right"]], { x: 0, y: 150, width: 460, height: 560 });
+  await tab("Help"); await p.click('.ribbon button[title^="Bring back the hint cards"]'); await wait(200);
+  await side("Patterns"); await wait(3500);
+  await shot("hints", [[".hintcard", 1, 0, "corner"], [".status .smod", 2, 0, "right"]], { x: 0, y: 140, width: 1440, height: 760 });
+  for (const m of ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Crystal", "Diffraction", "EBSD", "DIC"]) { await p.click(`.side .smod[data-m="${m}"]`); await wait(80); if (await p.$(".hintcard")) await p.click(".hintcard .hoff"); }
   await side("Elements"); await wait(400);
   await p.click('.elpage .el:has(b:text-is("Ti"))'); await p.fill(".compin", "TiO2"); await p.press(".compin", "Enter"); await wait(300);
   await shot("elements", [[".eltools select", 1], [".elpage .pt", 2], [".elcard", 3], [".compbox", 4]]);

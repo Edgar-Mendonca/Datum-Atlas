@@ -40,6 +40,8 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   p.on("pageerror", e => errors.push(e.message));
   await p.exposeFunction("__engine", async (cmd, args) => ask(cmd, args));
   await p.addInitScript(() => {
+    // Hint cards start closed so the pages keep their layout; the 0.3.29 checks bring them back.
+    try { if (!sessionStorage.getItem("hints-set")) { localStorage.setItem("datum-atlas-hints-off", JSON.stringify(["library", "select", "eco", "make", "micro", "crystal", "xrd", "testing", "ebsd", "dic", "corrosion"])); sessionStorage.setItem("hints-set", "1"); } } catch { }
     const opts = { theme: "light", autosave: 0, beta: false, openLast: false, labels: false, guides: true, dpi: 300, paper: "A4", landscape: true, company: "", logo: "" };
     const fixed = { options: opts, startup_file: null, recovery: null, check_update: null, recent: [], version: "test", copy_text: null, save_file: null, set_options: undefined, export_results: "C:/Selection results.xlsx", export_database: "C:/My materials.datdb", guide: "C:/Users/me/Downloads/Datum Atlas Guide.pdf" };
     const engine = ["state", "apply", "history", "new_project", "templates", "database", "save_material", "delete_material", "goal_list", "databases", "open_database", "close_database", "import_preview", "import_materials", "eco_data", "substitutes", "processes", "microstructure", "elements", "composition", "crystal", "crystal_info", "tensile_read", "tensile_example", "lab_example", "test_material", "image_analyse", "image_example", "image_keep", "image_kept", "synth_generate", "synth_csv", "synth_ebsd", "ipf_key", "ebsd_open", "ebsd_example", "ebsd_draw", "ebsd_grains", "ebsd_figure", "dic_open", "dic_example", "dic_draw", "dic_profile", "dic_link", "dic_link_example", "corrosion_info", "pourbaix", "galvanic", "kinetics", "xrd_open", "xrd_example", "xrd_remove", "xrd_analyse", "xrd_plot", "cif_open", "cif_example", "cif_remove", "cif_pattern", "cod_status", "cod_download", "cod_import", "phase_search", "xrd_example_mix", "graph", "graph_export", "engine", "restart_engine", "save", "open"];
@@ -877,6 +879,34 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   check("every icon in the window is drawn", !lost.length, lost.join());
   const fills = await p.evaluate(() => { const g = () => getComputedStyle(document.documentElement).getPropertyValue("--ic-b").trim(), t = document.documentElement.dataset.theme, l = (document.documentElement.dataset.theme = "light", g()), d = (document.documentElement.dataset.theme = "dark", g()); document.documentElement.dataset.theme = t; return [l, d, document.querySelectorAll("symbol [style*='--ic-']").length]; });
   check("the icons' fills follow the theme (light and dark)", fills[0].toUpperCase() === "#CFE0FA" && fills[1].toUpperCase() === "#1D3A5E" && fills[2] > 150, JSON.stringify(fills));
+  // 0.3.29 Guidance: hint cards, the card of a page that waits, the status line in words, Getting Started per module.
+  await goTo(p, "Results"); await p.waitForTimeout(200);
+  const waitc = await p.textContent(".waitcard").catch(() => "");
+  check("a page that waits says what it needs and offers the step", waitc.includes("Add a selection stage first") && waitc.includes("Go to 3. Stages"), waitc);
+  await p.click(".waitcard .wgo"); await p.waitForTimeout(200);
+  check("…and its button opens that step", (await p.$eval(".side .sstep.on", e => e.dataset.p)) === "Stages" && !(await p.$(".waitcard")));
+  const stl = await p.textContent(".status");
+  check("the status line says, in words, where the open module stands", stl.includes("Select") && stl.includes("No design goal") && stl.includes("0 stages"), stl);
+  check("hint cards start closed here (Don't show again kept)", !(await p.$(".hintcard")));
+  await tabTo(p, "Help"); await p.click('.ribbon button[title^="Bring back the hint cards"]'); await p.waitForTimeout(200);
+  await goTo(p, "Patterns"); await p.waitForTimeout(200);
+  const hintc = await p.textContent(".hintcard").catch(() => "");
+  check("Help › Show Hints Again brings the module's hint: what it is for and its first step", hintc.includes("Diffraction") && hintc.includes("Open a measured X-ray pattern") && !!(await p.$(".hintcard button:has-text(\"Open a Pattern\")")), hintc);
+  await p.click(".hintcard .x"); await p.waitForTimeout(150);
+  check("× closes the hint", !(await p.$(".hintcard")));
+  await goTo(p, "Tensile"); await p.waitForTimeout(150);
+  await p.click(".hintcard .hoff"); await p.waitForTimeout(150);
+  check("Don't show again closes it for good", !(await p.$(".hintcard")) && (await p.evaluate(() => localStorage.getItem("datum-atlas-hints-off"))).includes("testing"));
+  await goTo(p, "Maps"); await p.waitForTimeout(150);
+  await p.click('.hintcard button:has-text("Getting Started for EBSD")'); await p.waitForSelector(".gs");
+  const gsl = await p.$$eval(".gswalk li b", b => b.map(x => x.textContent));
+  check("Getting Started opens on the open module with its steps", (await p.textContent(".gswalk h3")).includes("EBSD") && gsl.join() === "Maps,Grains,Pole figures", gsl.join());
+  await p.click('.gsmods button[data-m="Corrosion"]'); await p.waitForTimeout(100);
+  await p.click('.gswalk li:has(b:text-is("Galvanic")) button'); await p.waitForTimeout(250);
+  check("a walk-through step opens its page", !(await p.$(".gs")) && (await p.$eval(".side .sstep.on", e => e.dataset.p)) === "Galvanic");
+  await goTo(p, "Patterns"); await p.waitForTimeout(150);
+  check("the status line counts the module's work", /\d+ patterns?/.test(await p.textContent(".status")), await p.textContent(".status"));
+  await p.evaluate(() => localStorage.setItem("datum-atlas-hints-off", JSON.stringify(["library", "select", "eco", "make", "micro", "crystal", "xrd", "testing", "ebsd", "dic", "corrosion"])));
   await goTo(p, "Tensile"); await p.waitForTimeout(200);
   await shot("side-0327");
   await p.setViewportSize({ width: 1440, height: 900 });

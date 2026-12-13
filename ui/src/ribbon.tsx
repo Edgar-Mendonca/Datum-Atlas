@@ -1,7 +1,7 @@
 // Title bar, quick access toolbar, Tell Me and the ribbon: each module's own Home tab, Select's
 // Select, Chart and Report tabs, View and Help, and Chart Tools › Format while a chart is open.
 import { For, Show, JSX, createSignal, createMemo, onMount } from "solid-js";
-import { call, out, tab, setTab, toast, setBackstage, openMenu, Item, closeDialog, openDialog, theme, setTheme, view, show, chart, setChart, P, setChartId, db, openSheet, setCur, goals, setGoal, imperial, setUnits, cur } from "./store";
+import { call, out, tab, setTab, setBackstage, openMenu, Item, closeDialog, openDialog, theme, setTheme, view, show, chart, setChart, P, setChartId, db, openSheet, setCur, goals, setGoal, imperial, setUnits, cur } from "./store";
 import { C, ALL_CMDS } from "./cmds";
 import * as D from "./dialogs";
 import { Icon } from "./ui";
@@ -16,7 +16,8 @@ import { exportResults } from "./stages";
 import { importMaterials, openDatabase, saveMine } from "./importer";
 import { greener, exportEco } from "./eco";
 import { ACTS, moduleOf } from "./modules";
-import { step } from "./side";
+import { step, press } from "./side";
+import { showHintsAgain } from "./guide";
 
 const GH = "https://github.com/Edgar-Mendonca/Datum-Atlas";
 const B = (p: { i: string; l: string; run?: (e: MouseEvent) => void; big?: boolean; on?: boolean; off?: boolean; dd?: (e: MouseEvent) => void; title?: string; soon?: boolean }) => p.big && p.run && p.dd ? (
@@ -112,8 +113,6 @@ const goalMenu = (): Item[] => [{ label: "Explore (no goal)", on: !chart()?.goal
 const chartsMenu = (): Item[] => P().charts.map(c => ({ label: c.name, on: c.id === chart()?.id, run: () => { setChartId(c.id); show("charts"); } }));
 const sels = () => chart()?.sels ?? [];
 const mod = () => moduleOf(view()).id;
-/** Presses the open page's own button (modules.ts ACTS); when the page does not show it yet, says what is missing. */
-const press = (sel: string, l: string) => { const b = document.querySelector<HTMLElement>(`.content ${sel}`); if (b && !(b as HTMLButtonElement).disabled) b.click(); else toast(`${l}: not available yet. ${step(view())[1] || "The page does not show it now."}`); };
 const name = () => moduleOf(view()).pages.find(x => x[0] === view())?.[2] ?? "";
 const FileG = () => <G l="File"><S><B i="save" l="Save" run={() => C.save()} /><B i="print" l="Print" run={C.print} /><B i="search" l="Tell Me" title="Find a command or a material (Ctrl+K)" run={palette} /></S></G>;
 /** A module's Home tab: the open page's commands (big for the first two), then Save, Print and Tell Me. */
@@ -182,7 +181,7 @@ export const Ribbon = () => (
       <G l="Theme"><S><For each={[["auto", "Auto (Windows)"], ["light", "Light"], ["dark", "Dark"]]}>{([k, l]) => <B i="style" l={l} on={theme() === k} run={() => setTheme(k)} />}</For></S></G>
     </Show>
     <Show when={tab() === "help"}>
-      <G l="Learn"><B big i="manual" l="Guide" title="The Datum Atlas Guide (PDF): every part of the app, step by step" run={() => D.guide()} /><B big i="report" l="Getting Started" run={() => D.gettingStarted()} /><B big i="list" l="Roadmap" title="Everything Datum Atlas will do, and when" run={() => setBackstage("roadmap")} /><B big i="info" l="Glossary" title="Bubble, envelope, index and other terms" run={() => D.glossary()} /><B big i="help" l="What Is This Tool?" title="Every tool explained: click a ? beside a tool, or pick one here" dd={e => openMenu(e, Object.entries(HELP).map(([k, h]) => ({ label: h.t, run: () => helpCard(k) })))} /><B big i="keys" l="Shortcuts" run={() => D.shortcuts()} /><B big i="search" l="Tell Me" run={palette} /></G>
+      <G l="Learn"><B big i="manual" l="Guide" title="The Datum Atlas Guide (PDF): every part of the app, step by step" run={() => D.guide()} /><B big i="report" l="Getting Started" title="Getting Started: a short walk-through of the open module, and of every other" run={() => D.gettingStarted()} /><B big i="info" l="Show Hints Again" title="Bring back the hint cards you closed" run={() => { showHintsAgain(); D.toastInfo("The hint cards are back."); }} /><B big i="list" l="Roadmap" title="Everything Datum Atlas will do, and when" run={() => setBackstage("roadmap")} /><B big i="info" l="Glossary" title="Bubble, envelope, index and other terms" run={() => D.glossary()} /><B big i="help" l="What Is This Tool?" title="Every tool explained: click a ? beside a tool, or pick one here" dd={e => openMenu(e, Object.entries(HELP).map(([k, h]) => ({ label: h.t, run: () => helpCard(k) })))} /><B big i="keys" l="Shortcuts" run={() => D.shortcuts()} /><B big i="search" l="Tell Me" run={palette} /></G>
       <G l="Assistant"><B big i="link" l="Use with an AI Assistant" title="Connect an AI assistant to Datum Atlas through the command line" run={() => D.assistant()} /></G>
       <G l="Datum Atlas on GitHub"><B big i="github" l="GitHub" title="The project and its code" run={() => call("open_url", { url: GH })} /><B big i="tag" l="Releases" title="Every version and its change log" run={() => call("open_url", { url: `${GH}/releases` })} /><B big i="bug" l="Report an Issue" run={() => call("open_url", { url: `${GH}/issues/new` })} /></G>
       <G l="Python engine"><B big i="info" l="Engine" title="The built-in Python engine that draws the analysis graphs: its versions" run={() => call<any>("engine").then(e => e?.versions ? D.toastInfo(`Python ${e.versions.python}, numpy ${e.versions.numpy}, matplotlib ${e.versions.matplotlib}.`) : D.toastInfo(`The Python engine is not running: ${e?.error ?? "unknown"}`))} />

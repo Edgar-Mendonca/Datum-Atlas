@@ -7,7 +7,7 @@
 | --- | --- |
 | **Product** | Datum Atlas: a Windows desktop app for materials selection and property charts (the property-chart method): find the right material, understand why (performance indices, trade-offs), compare candidates, document the decision |
 | **Family** | Third Datum app after Datum Plan (`Edgar-Mendonca/Datum-Plan`) and Datum Plot (`Edgar-Mendonca/Datum-Plot`). Design and workflow: [FAMILY.md in the family hub](https://github.com/Edgar-Mendonca/Datum/blob/HEAD/FAMILY.md) (Datum-Plan/docs/FAMILY.md now points there). Brief: [Datum-Plan/docs/briefs/DATUM-ATLAS.md](https://github.com/Edgar-Mendonca/Datum-Plan/blob/HEAD/docs/briefs/DATUM-ATLAS.md). Plan's code is the reference implementation: copy, don't reinvent. |
-| **Current version** | **0.3.28** (released 2026-12-13: https://github.com/Edgar-Mendonca/Datum-Atlas/releases/tag/v0.3.28). Plans: [PLAN-0.8.md](PLAN-0.8.md) (a clearer window: the family's new look and workflow, answered; 0.3.26–0.3.30), [PLAN-0.6.md](PLAN-0.6.md) (research brainstorm), [PLAN-0.1.md](PLAN-0.1.md), [PLAN-0.1.1.md](PLAN-0.1.1.md), [PLAN-0.2.0.md](PLAN-0.2.0.md), [PLAN-0.3.0.md](PLAN-0.3.0.md), [PLAN-0.4.0.md](PLAN-0.4.0.md) (0.3.1–0.3.10) |
+| **Current version** | **0.3.29** (released 2026-12-13: https://github.com/Edgar-Mendonca/Datum-Atlas/releases/tag/v0.3.29). Plans: [PLAN-0.8.md](PLAN-0.8.md) (a clearer window: the family's new look and workflow, answered; 0.3.26–0.3.30), [PLAN-0.6.md](PLAN-0.6.md) (research brainstorm), [PLAN-0.1.md](PLAN-0.1.md), [PLAN-0.1.1.md](PLAN-0.1.1.md), [PLAN-0.2.0.md](PLAN-0.2.0.md), [PLAN-0.3.0.md](PLAN-0.3.0.md), [PLAN-0.4.0.md](PLAN-0.4.0.md) (0.3.1–0.3.10) |
 | **Installer** | NSIS `.exe`, per-user: **2.9 MB** (0.3.0 and 0.2.0; 2.2 MB in 0.1.0); UI bundle 182 kB JS |
 | **Repo** | `Edgar-Mendonca/Datum-Atlas` · working branch `claude/bold-volta-90lu2c` |
 | **Identity** | Accent **Violet** (`--blue #6C4AB6`, `--blue2 #5A3C9C`, `--sky #C9B8EE`, `--pale #F0EBFA`, `--sel #E5DCF6`, `--sel2 #CDBDEE`; dark `--blue #A58BEA`, File sidebar dark `#3A2766`) · files `.datlas` (projects), `.datdb` (user databases) · identifier `com.edgarmendonca.datumatlas` · installer `DatumAtlas-x.y.z-setup.exe` · logo `docs/brand/datum-atlas-icon.svg` (since 0.3.5: a violet globe whose surface is a grain map, meridian and equator, one amber `#F2B233` grain; icons made with `npx tauri icon` from a 1024 px render) |
@@ -233,8 +233,8 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 | **0.3.26** | Home (PLAN-0.8 1/5) | `ui/src/backstage.tsx` `Home` (sections with `Section`: Start `.starts`, Modules by area `.areas`/`.mtile` from `AREAS` in `modules.ts`, Templates, Examples from `EXAMPLES` with area chips, opened by pressing the page's own example button; Recent `.rcards`); new selections land on Charts; Guide in the File bar; the bar scales with the window height (clamp) | ✅ |
 | **0.3.27** | Find your way (PLAN-0.8 2/5) | `ui/src/side.tsx` `Side`: modules by area from `AREAS`, the open module's pages as numbered steps; `step(view)` gives done / can do / waits and what is missing; Next; « folds to icons (localStorage). Each module's own Home tab (`ribbon.tsx` `ModHome`, Library = the old Data tab, Eco, Make); page commands in `ACTS` (`modules.ts`) press the page's own button; `show()` opens Home for every page outside Select | ✅ |
 | **0.3.28** | Icons (PLAN-0.8 3/5) | `ui/index.html` sprite: Plan's two-tone symbols for the 84 shared names (blue accents turned Violet), Atlas's own with `--ic-*` fills, 26 new (module and page icons); `--ic-*` in `styles.css` (light, dark, white on the File bar); every module and page icon distinct (`modules.ts`) | ✅ |
-| 0.3.29 | Guidance | Hint cards, empty pages that offer the first step, a status line in words for each module, Getting Started for each module. | 🔜 |
-| 0.3.30 | Access | Ribbon collapse, shortcuts in tooltips, keyboard focus and labels, checked on laptop screens. | ⬜ |
+| **0.3.29** | Guidance (PLAN-0.8 4/5) | `ui/src/guide.tsx`: `GuideCard` above the page (a waiting page's card with Go to, from `step()` and `needs()` in `side.tsx`; else the module's hint with the page's first two `ACTS`, closed with × or for good in localStorage), `status()` words in the status bar, `gettingStarted(module)` with `DOES` (one line per page, `modules.ts`); Help › Show Hints Again; `.content` is a column | ✅ |
+| 0.3.30 | Access | Ribbon collapse, shortcuts in tooltips, keyboard focus and labels, checked on laptop screens. |🔜 |
 | 0.3.31 | Heat treatment and phase diagrams | Hardenability, tempering, welding preheat; binary phase diagrams with the lever rule from published thermodynamic assessments. | ⬜ |
 | 0.4.0 | Research depth 1: DIC and EBSD together | Point-pair alignment of DIC onto EBSD, DIC masks and finite strain, a tensor toolkit. | ⬜ |
 | 0.4.1 | Research depth 2: active slip systems | A grain inspector, slip bands matched to traces, the relative displacement ratio. | ⬜ |
@@ -697,9 +697,16 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 - Built 0.3.28: Plan's two-tone symbols for every shared name (Plan's blue accents mapped to Violet; Plan keeps accents as `var(--ia,colour)` fallbacks, so `--ia` is only set on the File bar); Atlas's own symbols got `--ic-*` fills and `var(--ia,…)` accents; 26 new symbols so each of the 11 modules and 35 pages has its own icon. Two `style` attributes on one shape made the browser drop the second (lost outlines on box, poly, peak): merged.
 - Released 0.3.28.
 
+### 2026-12-13: Session 22 (0.3.29 Guidance)
+
+- Built 0.3.29: hint cards per module (Mesh's pattern: × for now, Don't show again in localStorage, Help › Show Hints Again), a waiting page's amber card with Go to (the step that supplies it, `needs()`), the status line in words per module (`status()`), Getting Started per module with an Open button for each step (`DOES`, one line per page). The old method page of Getting Started is now a few lines under Select.
+- Decided: page buttons stay on their pages as well as on the ribbon (an empty page's first step).
+- UI tests and the guide pictures start with the hints closed (an init script) so the pages keep their layout; the 0.3.29 checks bring them back.
+- Released 0.3.29.
+
 ## 5. Known limits and next steps
 
-**Next:** 0.3.29: guidance (PLAN-0.8): hint cards, empty pages that offer the first step, a status line in words per module, Getting Started per module; decide which page buttons leave the pages. Heat treatment is 0.3.31.
+**Next:** 0.3.30: access (PLAN-0.8): ribbon collapse (Ctrl+F1), shortcuts in tooltips, keyboard focus and labels, checked on laptop screens. Heat treatment is 0.3.31.
 
 **Not yet checked on a real Windows PC:** printing/Save as PDF in WebView2, PNG export fonts (SVG drawn as an image may fall back from IBM Plex), the user database path, the updater install.
 

@@ -74,7 +74,7 @@ kbd { font: 10.5px "Segoe UI", sans-serif; color: var(--muted); border: 1px soli
 
 /* Work area and sidebar */
 .work { flex: 1; display: flex; min-height: 0; position: relative; }
-.content { flex: 1; display: flex; min-width: 0; min-height: 0; }
+.content { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
 /* Tables */
 .tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
@@ -1060,3 +1060,36 @@ h1 .help, h2 .help, h3 .help, h4 .help { margin-left: 4px; }
 :root[data-theme="dark"] { --ic-b: #1D3A5E; --ic-g: #17402B; --ic-o: #4A2F17; --ic-r: #4A1E1E; --ic-y: #3D3416; --ic-p: #2F2550; --iw: #101823; }
 /* On the violet File bar: white icons, the fills washed out. */
 .bs aside { --ic-b: rgba(255,255,255,.28); --ic-g: rgba(255,255,255,.28); --ic-o: rgba(255,255,255,.28); --ic-r: rgba(255,255,255,.28); --ic-y: rgba(255,255,255,.28); --ic-p: rgba(255,255,255,.28); --ia: #fff; --iw: transparent; }
+
+/* 0.3.29 Guidance: the module's hint card and the card of a page that waits for an earlier step, above
+   the page; Getting Started per module; the status line in words. */
+.hintcard, .waitcard { flex: none; display: flex; align-items: flex-start; gap: 12px; margin: 10px 16px 0; padding: 10px 12px; background: var(--bg2); border: 1px solid var(--line); border-left: 3px solid var(--blue); font-size: 12.5px; line-height: 1.45; }
+.waitcard { align-items: center; border-left-color: var(--amber); background: var(--warn-bg); color: var(--warn-fg); }
+.hintcard > svg, .waitcard > svg { flex: none; margin-top: 1px; }
+.hintcard .htext, .waitcard .htext { flex: 1; min-width: 0; color: var(--text2); }
+.hintcard .htext b, .waitcard .htext b { color: var(--text); }
+.hintcard .htext > span { display: block; color: var(--text2); }
+.waitcard .htext span { color: var(--text2); }
+.hacts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.hacts .btn svg { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
+.hend { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.hend .x { font-size: 17px; line-height: 1; color: var(--muted); padding: 0 2px; }
+.hend .x:hover, .hend .hoff:hover { color: var(--text); }
+.hend .hoff { font-size: 11px; color: var(--muted); }
+.gs { display: flex; gap: 18px; min-height: 420px; }
+.gsmods { display: flex; flex-direction: column; width: 180px; flex: none; border-right: 1px solid var(--line); padding-right: 10px; }
+.gsmods small { font: 500 8.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 8px 6px 2px; }
+.gsmods button { display: flex; align-items: center; gap: 8px; padding: 4px 6px; text-align: left; font-size: 12.5px; color: var(--text2); border-left: 3px solid transparent; }
+.gsmods button svg { width: 16px; height: 16px; }
+.gsmods button:hover { background: var(--pale); }
+.gsmods button.on { background: var(--sel); color: var(--blue2); border-left-color: var(--blue); font-weight: 600; }
+.gswalk { flex: 1; min-width: 0; }
+.gswalk h3 { display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; font-size: 16px; }
+.gswalk ol { list-style: none; counter-reset: g; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 6px; }
+.gswalk li { counter-increment: g; display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid var(--line); background: var(--bg2); }
+.gswalk li::before { content: counter(g); display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--blue); color: var(--bg2); font: 600 10.5px var(--mono); }
+.gswalk li > svg { width: 18px; height: 18px; flex: none; }
+.gswalk li div { flex: 1; display: flex; flex-direction: column; font-size: 12.5px; }
+.gswalk li div span { color: var(--text2); }
+.status .smod { font-weight: 600; color: var(--text); }
+.status .sword + .sword::before { content: "· "; color: var(--muted); }

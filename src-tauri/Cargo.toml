@@ -1,6 +1,6 @@
 [package]
 name = "datum-atlas"
-version = "0.3.28"
+version = "0.3.29"
 edition = "2021"
 description = "Datum Atlas: materials selection and property charts for Windows."
 license = "MIT"

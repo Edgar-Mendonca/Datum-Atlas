@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.29 — 2026-12-13
+
+The fourth of five releases that make the window clearer: Atlas now leads you through each module.
+
+**Hints**
+- **A hint card for each module**, above the page the first time you open it: what the module is for, what the page does, and its first step, with the page's own buttons (Open a Pattern, Example, Import Test Data…) and a link to Getting Started.
+- **×** closes a hint for now; **Don't show again** closes it for good; Help › **Show Hints Again** brings them all back.
+
+**Pages that wait**
+- A page that needs an earlier step says so in an amber card, with a button to go there: Results and Report need a selection stage, Peaks and Phase ID a pattern, Grains and Pole figures a map, By grain a map and a field.
+
+**Status line**
+- The status bar names the open module and where it stands, in words: Select's design goal, stages and how many pass; Diffraction's patterns, structures and accepted phases; Testing's specimens and tests; Eco's options and parts; Make's material and how many processes can make it; the open micrograph, EBSD map or DIC field.
+
+**Getting Started**
+- Now one short walk-through per module, opening on the module you are in: each step with what it is for and a button that opens it. Select keeps the method in a few lines.
+
+**Checked**
+- UI tests: a waiting page's card and its Go to button, the status line in words, hints closed and brought back, × and Don't show again, Getting Started on the open module and its steps opening their pages.
+- Page buttons stay on their pages as well as on the ribbon: on an empty page they are its first step.
+
 ## 0.3.28 — 2026-12-13
 
 The third of five releases that make the window clearer: icons in the family's two-tone style, so they are quicker to tell apart.

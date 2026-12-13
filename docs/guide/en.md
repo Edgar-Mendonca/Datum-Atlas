@@ -109,6 +109,17 @@ Steps are a guide, not a lock: any page opens at any time. Each module has its o
 
 The dimmed modules in the list are on the way; click one to see what it will do and when.
 
+### Hints, waiting steps and Getting Started
+
+![A module's hint card, the status line in words, and Getting Started.](img/hints.png)
+
+1. **The hint card.** The first time you open a module, a card above the page says what the module is for, what this page does, and its first step, with the page's own buttons (here Open a Pattern and Example). **×** closes it for now; **Don't show again** closes it for good. Help › **Show Hints Again** brings every hint back.
+2. **The status line** names the open module and where it stands, in words: for Select the design goal, the stages and how many materials pass; for Diffraction the patterns, structures and phases accepted; for Testing the specimens and tests.
+
+When a page needs an earlier step (Peaks needs a pattern, Results a selection stage), an amber card says what is missing, and **Go to** opens that step.
+
+**Getting Started** (on the hint card, or Help › Getting Started) is a short walk-through of each module: every step with what it is for, and a button that opens it.
+
 ## The method in five steps
 
 Datum Atlas follows the method engineers learn for choosing materials:
@@ -540,7 +551,7 @@ Every release has a small program beside the installer, `datum-atlas-cli-x.y.z.e
 
 ![The Help tab.](img/help-tab.png)
 
-1. **Learn:** **Getting Started** (the method in one page), **Roadmap** (what each coming release brings), **Glossary** (bubble, envelope, index, × best, life phases, economic batch… with a search box), **What Is This Tool?** (every ? card), **Shortcuts** and **Tell Me**.
+1. **Learn:** **Getting Started** (a short walk-through of each module), **Show Hints Again** (brings back the hint cards you closed), **Roadmap** (what each coming release brings), **Glossary** (bubble, envelope, index, × best, life phases, economic batch… with a search box), **What Is This Tool?** (every ? card), **Shortcuts** and **Tell Me**.
 2. **Assistant:** how to connect an AI assistant.
 
 ![A ? card.](img/helpcard.png)

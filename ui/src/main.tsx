@@ -11,7 +11,7 @@ import "@fontsource/ibm-plex-mono/latin-600.css";
 import "./styles.css";
 import { invoke, listen, Out, Options } from "./api";
 import { grid } from "./store";
-import { out, setOut, backstage, setBackstage, setOpts, opts, dialogs, call, openDialog, toast, loadOut, setThemeRaw, applyTheme, view, show, chart, db, loadDb, mat, cur, P, setChartId, setGoals, imperial, setUnits } from "./store";
+import { out, setOut, backstage, setBackstage, setOpts, opts, dialogs, call, openDialog, toast, loadOut, setThemeRaw, applyTheme, view, show, chart, loadDb, mat, cur, P, setChartId, setGoals, imperial, setUnits } from "./store";
 import { C } from "./cmds";
 import { TitleBar, Ribbon, palette } from "./ribbon";
 import { Backstage, update, checkUpdate } from "./backstage";
@@ -36,6 +36,8 @@ import { PhasesPage } from "./phases";
 import { PhaseIdPage } from "./phaseid";
 import { setEngineDown } from "./graph";
 import { Side } from "./side";
+import { moduleOf } from "./modules";
+import { GuideCard, status } from "./guide";
 import { ProcessesPage, ProcessPage } from "./process";
 import { Goal } from "./api";
 import { Menu, Toast, Dialog, Icon } from "./ui";
@@ -65,9 +67,8 @@ const ChartsPage = () => (
 
 const Status = () => (
   <footer class="status">
-    <span>Ready</span>
-    <span class="muted">{db().materials.length} materials{db().userCount ? ` (${db().userCount} yours)` : ""}</span>
-    <Show when={out()?.results.stages.length}><span class="muted">{out()!.results.pass} of {out()!.results.total} pass the selection</span></Show>
+    <span class="smod">{moduleOf(view()).name}</span>
+    <For each={status()}>{w => <span class="muted sword">{w}</span>}</For>
     <Show when={cur() && mat(cur())}><span class="muted">Selected: {mat(cur())!.name}</span></Show>
     <span class="grow" />
     <button class="mode" title="Switch units" onClick={() => setUnits(imperial() ? "si" : "imperial")}>{imperial() ? "Imperial units" : "SI units"}</button>
@@ -118,6 +119,7 @@ const App = () => {
       <main class="work">
         <Side />
         <div class="content">
+          <GuideCard />
           <Show when={out()}>
             <Switch fallback={<ChartsPage />}>
               <Match when={view() === "setup"}><SetupPage /></Match>

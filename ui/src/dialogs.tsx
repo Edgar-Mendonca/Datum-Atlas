@@ -1,4 +1,4 @@
-// Help and small dialogs: Getting Started (the method), Glossary, Shortcuts, save before closing.
+// Help and small dialogs: Glossary, Shortcuts, save before closing.
 import { For, Show, createSignal } from "solid-js";
 import { Out } from "./api";
 import { openDialog, closeDialog, call, P, toast } from "./store";
@@ -6,33 +6,7 @@ import { VERSION_NOW } from "./features";
 import { Help } from "./help";
 import { Dialog } from "./ui";
 
-export const gettingStarted = () => openDialog(() => (
-  <Dialog title="Getting Started" wide>
-    <div class="guide">
-      <p><b>Datum Atlas</b> helps you choose a material by the method engineers learn for it: requirements → property charts → selection → ranking → a documented choice.</p>
-      <h4>1 · Write down what the part must do</h4>
-      <ul><li><b>Function</b>: what it does (carries a load in bending, holds pressure, conducts heat).</li>
-        <li><b>Constraints</b>: what it must meet (stiffness, strength, 150 °C, cost, recyclable).</li>
-        <li><b>Objective</b>: what to minimise or maximise (mass, cost, CO₂).</li>
-        <li><b>Free variables</b>: what you may change (thickness, cross-section, the material). Write these in Setup.</li></ul>
-      <h4>2 · Look at the materials on a property chart</h4>
-      <ul><li>Two properties on log axes, such as Young's modulus against density. Each material is a <b>bubble</b> spanning its range of both values; each family has an <b>envelope</b>.</li>
-        <li>Hover a bubble for its values, click it to see its datasheet beside the chart, double-click for the full datasheet. Wheel to zoom, drag to pan.</li></ul>
-      <h4>3 · Select</h4>
-      <ul><li><b>Limits</b> remove materials that cannot work: max service temperature at least 150 °C, price at most 5 USD/kg, recyclable.</li>
-        <li>A <b>selection line</b> picks the materials that do the job best. A light, stiff beam needs a high E^½/ρ: on the modulus–density chart that is a line of slope 2, and the materials above it pass. Tie: slope 1 (E/ρ). Panel: slope 3 (E^⅓/ρ).</li>
-        <li>A <b>box</b> or a drawn <b>shape</b> picks a window of values; two facing lines make a <b>band</b>; the <b>tree</b> leaves families out.</li></ul>
-      <h4>4 · Rank and check</h4>
-      <ul><li><b>Results</b> lists what passes, ranked by the index, with “× best” against the leader, and says why each other material fails.</li>
-        <li>Several indices at once? Rank by a <b>weighted</b> score instead of one line.</li>
-        <li>Put the best few side by side in <b>Compare</b>, open their datasheets, check their references, and make the <b>Report</b>: requirements, charts, shortlist, comparison and datasheets in one document.</li></ul>
-      <h4>5 · Check its life and how to make it</h4>
-      <ul><li>The <b>Eco audit</b> adds up energy and CO₂ from making the material to the end of the product's life, and names the phase that matters most. <b>Greener substitutes</b> finds materials that do the same job with less CO₂.</li>
-        <li><b>Process selection</b> keeps the processes that can make your part from your material, says why the others cannot, and draws the cost per part against batch size.</li></ul>
-      <p class="muted">Start from File › Home: the “Light, stiff beam” template sets up steps 2–4 for you, and Examples try the other modules with made-up data. Planned features are shown dimmed; Help › Roadmap says when each arrives.</p>
-    </div>
-  </Dialog>
-));
+export { gettingStarted } from "./guide";
 
 const GLOSSARY: [string, [string, string][]][] = [
   ["The method", [

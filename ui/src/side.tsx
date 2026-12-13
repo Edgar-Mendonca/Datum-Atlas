@@ -2,7 +2,7 @@
 // numbered steps. A step done has a light green ground; a step that needs an earlier one is dimmed;
 // each step's tooltip says what is still missing, and Next, under the steps, opens the next one.
 import { For, Show, createEffect, createSignal, on } from "solid-js";
-import { out, P, view, show, chart } from "./store";
+import { out, P, view, show, chart, toast } from "./store";
 import { AREAS, MODULES, PLANNED, moduleOf } from "./modules";
 import { kept } from "./kept";
 import { feature } from "./features";
@@ -41,6 +41,20 @@ export const step = (v: View): Step => {
     case "dic": return has(kept("dic"), "A field is open.", "Open a displacement field.");
     case "bygrain": return map && kept("dic") ? ["", "Strain in each grain of the map."] : ["wait", "Open an EBSD map and a strain field first."];
     default: return ["", ""];
+  }
+};
+
+/** Presses the open page's own button (modules.ts ACTS); when the page does not show it yet, says what is missing. */
+export const press = (sel: string, l: string) => { const b = document.querySelector<HTMLElement>(`.content ${sel}`); if (b && !(b as HTMLButtonElement).disabled) b.click(); else toast(`${l}: not available yet. ${step(view())[1] || "The page does not show it now."}`); };
+
+/** The page that gives a waiting step what it needs. */
+export const needs = (v: View): View | null => {
+  switch (v) {
+    case "results": case "report": return "stages";
+    case "xrdpeaks": case "xrdid": return "xrdpatterns";
+    case "ebsdgrains": case "polefig": return "ebsd";
+    case "bygrain": return kept("ebsd") ? "dic" : "ebsd";
+    default: return null;
   }
 };
 

@@ -83,3 +83,26 @@ export const ACTS: Partial<Record<View, [string, string, string, string][]>> = {
   kinetics: [["new", "Example", ".kex", "Made-up mass gain against time"]],
 };
 ACTS.fatigue = ACTS.creep = ACTS.hardness;
+
+/** What each page is for, in one line: Getting Started, the hint cards and the waiting cards (guide.tsx). */
+export const DOES: Record<View, string> = {
+  browse: "Find a material by family or by name; click it for its values.", datasheet: "Every value of a material, with its range and its source.",
+  data: "Add your own materials, import a spreadsheet, open or save a database.", sources: "Where every value comes from.",
+  setup: "Say what the part must do (function, constraints, objective), or pick a design goal.", charts: "Every material on a property chart; a design goal sets the chart and the selection line.",
+  stages: "Limits, lines, boxes, shapes and families: the field narrows with each stage.", results: "The materials that pass, ranked; every other one says why it fails.",
+  compare: "Two to six materials side by side, with a radar chart.", index: "A performance index of your own, from the function, constraint and objective.",
+  report: "The selection as one document: requirements, stages, charts, shortlist and datasheets.",
+  eco: "The parts of a product, its transport and use: energy and CO₂ by life phase, options compared, greener substitutes.",
+  process: "Choose the material and describe the part: the processes that can make it, why the others cannot, and the cost.", processes: "Every process record.",
+  micro: "The typical structure of every class of material.", images: "Open a micrograph, set the scale, and measure phase fraction, particles and grain size.",
+  synth: "A grain structure made to order: size, shape, second phase, pores and texture.",
+  elements: "The periodic table: properties, colour by a property, compositions.", calc: "A crystal structure: density, spacings, angles, X-ray lines and projections.",
+  xrdpatterns: "Open a measured X-ray pattern, or try the example.", xrdpeaks: "Take off the background, find and fit the peaks; crystallite size and strain.",
+  xrdphases: "Open a crystal structure from a CIF file and see its calculated pattern.", xrdid: "Match the pattern against the reference pack and accept its phases.",
+  tensile: "Import tensile tests: modulus, proof stress, strength and elongation with statistics.", hardness: "Sets of hardness readings: mean, spread and interval.",
+  fatigue: "S–N tests: Basquin's law and the fatigue strength.", creep: "Creep ruptures on a Larson–Miller plot.",
+  ebsd: "Open an .ang or .ctf map, or try the example: orientation, phase and quality.", ebsdgrains: "Grains, boundaries, twins and Schmid factors from the map.",
+  polefig: "Pole figures and inverse pole figures of the map.", dic: "Open a displacement field: every strain component, statistics and profiles.",
+  bygrain: "The strain field over an EBSD map, grain by grain.", pourbaix: "The E–pH diagram of a metal in water, from referenced data.",
+  galvanic: "Two metals in contact: which one corrodes, and how badly.", kinetics: "Mass change against time: the fitted law, the rate and the allowance.",
+};
