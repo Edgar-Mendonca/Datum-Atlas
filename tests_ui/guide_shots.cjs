@@ -123,6 +123,9 @@ const op = o => ask("apply", { op: o }).then(r => { if (r.err) throw new Error(r
   await p.click('.micrograph button:has-text("Typical structure")'); await wait(900);
   await shot("structures", [[".structpage .focus", 1], [".structpage .sgrid", 2]]);
   await shot("modules", [[".side .smod.on", 1, 0, "right"], [".side .ssteps", 2, 0, "right"], [".side .snext", 3, 0, "right"], [".side .sslim", 4, 0, "right"]], { x: 0, y: 150, width: 460, height: 560 });
+  await p.setViewportSize({ width: 1280, height: 720 }); await side("Charts"); await p.keyboard.press("Control+F1"); await wait(300);
+  await shot("ribbonmin", [[".tabs .ribmin", 1, 0, "corner"], [".tabs button.on", 2, 0, "corner"]], { x: 0, y: 0, width: 1280, height: 400 });
+  await p.keyboard.press("Control+F1"); await p.setViewportSize({ width: 1440, height: 900 }); await wait(300);
   await tab("Help"); await p.click('.ribbon button[title^="Bring back the hint cards"]'); await wait(200);
   await side("Patterns"); await wait(3500);
   await shot("hints", [[".hintcard", 1, 0, "corner"], [".status .smod", 2, 0, "right"]], { x: 0, y: 140, width: 1440, height: 760 });

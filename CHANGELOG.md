@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.30 — 2026-12-26
+
+The last of five releases that make the window clearer: Atlas fits a laptop screen and works from the keyboard.
+
+**Room on a laptop**
+- **Collapse the ribbon** to its tabs with ⌃ at the right of the tabs, Ctrl+F1, or a double-click on a tab. A tab clicked then opens its ribbon over the page until you run a command or click elsewhere; ⌄ or Ctrl+F1 pins it again. Atlas remembers the choice.
+- On a narrow window the **least-used groups fold first** (File, Find, Zoom, Theme and Help's links), then the others from the right.
+
+**Shortcuts and names**
+- Ribbon buttons with a shortcut name it in their tooltip (Save, Ctrl+S; Print, Ctrl+P; Find a Material, Ctrl+K), and each tab says what it holds.
+- Every button of the ribbon, the tabs and the sidebar has a name for a screen reader; the sidebar marks the open page and the open module, and says which steps are done or waiting.
+
+**Keyboard**
+- **F6** moves between the tabs, the ribbon, the sidebar and the page; Shift+F6 goes back. The button in focus always has a violet outline.
+- Help › Shortcuts (F1) lists Ctrl+F1, F6, Tab, Enter and Esc.
+
+**Checked**
+- UI tests: Ctrl+F1, a tab opening the ribbon over the page and a command closing it, ⌃ and a double-click, remembered between sessions; shortcuts in tooltips; a name for every button on all tabs; F6 and Shift+F6 in order; the focus outline; the fold order at 1100 px; every page at 1366×768 and 1280×720 with nothing scrolling sideways and no name cut.
+- The guide has a new section, A laptop screen and the keyboard.
+
 ## 0.3.29 — 2026-12-13
 
 The fourth of five releases that make the window clearer: Atlas now leads you through each module.

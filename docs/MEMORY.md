@@ -7,7 +7,7 @@
 | --- | --- |
 | **Product** | Datum Atlas: a Windows desktop app for materials selection and property charts (the property-chart method): find the right material, understand why (performance indices, trade-offs), compare candidates, document the decision |
 | **Family** | Third Datum app after Datum Plan (`Edgar-Mendonca/Datum-Plan`) and Datum Plot (`Edgar-Mendonca/Datum-Plot`). Design and workflow: [FAMILY.md in the family hub](https://github.com/Edgar-Mendonca/Datum/blob/HEAD/FAMILY.md) (Datum-Plan/docs/FAMILY.md now points there). Brief: [Datum-Plan/docs/briefs/DATUM-ATLAS.md](https://github.com/Edgar-Mendonca/Datum-Plan/blob/HEAD/docs/briefs/DATUM-ATLAS.md). Plan's code is the reference implementation: copy, don't reinvent. |
-| **Current version** | **0.3.29** (released 2026-12-13: https://github.com/Edgar-Mendonca/Datum-Atlas/releases/tag/v0.3.29). Plans: [PLAN-0.8.md](PLAN-0.8.md) (a clearer window: the family's new look and workflow, answered; 0.3.26–0.3.30), [PLAN-0.6.md](PLAN-0.6.md) (research brainstorm), [PLAN-0.1.md](PLAN-0.1.md), [PLAN-0.1.1.md](PLAN-0.1.1.md), [PLAN-0.2.0.md](PLAN-0.2.0.md), [PLAN-0.3.0.md](PLAN-0.3.0.md), [PLAN-0.4.0.md](PLAN-0.4.0.md) (0.3.1–0.3.10) |
+| **Current version** | **0.3.30** (released 2026-12-26: https://github.com/Edgar-Mendonca/Datum-Atlas/releases/tag/v0.3.30). Plans: [PLAN-0.8.md](PLAN-0.8.md) (a clearer window: the family's new look and workflow, answered; 0.3.26–0.3.30), [PLAN-0.6.md](PLAN-0.6.md) (research brainstorm), [PLAN-0.1.md](PLAN-0.1.md), [PLAN-0.1.1.md](PLAN-0.1.1.md), [PLAN-0.2.0.md](PLAN-0.2.0.md), [PLAN-0.3.0.md](PLAN-0.3.0.md), [PLAN-0.4.0.md](PLAN-0.4.0.md) (0.3.1–0.3.10) |
 | **Installer** | NSIS `.exe`, per-user: **2.9 MB** (0.3.0 and 0.2.0; 2.2 MB in 0.1.0); UI bundle 182 kB JS |
 | **Repo** | `Edgar-Mendonca/Datum-Atlas` · working branch `claude/bold-volta-90lu2c` |
 | **Identity** | Accent **Violet** (`--blue #6C4AB6`, `--blue2 #5A3C9C`, `--sky #C9B8EE`, `--pale #F0EBFA`, `--sel #E5DCF6`, `--sel2 #CDBDEE`; dark `--blue #A58BEA`, File sidebar dark `#3A2766`) · files `.datlas` (projects), `.datdb` (user databases) · identifier `com.edgarmendonca.datumatlas` · installer `DatumAtlas-x.y.z-setup.exe` · logo `docs/brand/datum-atlas-icon.svg` (since 0.3.5: a violet globe whose surface is a grain map, meridian and equator, one amber `#F2B233` grain; icons made with `npx tauri icon` from a 1024 px render) |
@@ -234,8 +234,8 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 | **0.3.27** | Find your way (PLAN-0.8 2/5) | `ui/src/side.tsx` `Side`: modules by area from `AREAS`, the open module's pages as numbered steps; `step(view)` gives done / can do / waits and what is missing; Next; « folds to icons (localStorage). Each module's own Home tab (`ribbon.tsx` `ModHome`, Library = the old Data tab, Eco, Make); page commands in `ACTS` (`modules.ts`) press the page's own button; `show()` opens Home for every page outside Select | ✅ |
 | **0.3.28** | Icons (PLAN-0.8 3/5) | `ui/index.html` sprite: Plan's two-tone symbols for the 84 shared names (blue accents turned Violet), Atlas's own with `--ic-*` fills, 26 new (module and page icons); `--ic-*` in `styles.css` (light, dark, white on the File bar); every module and page icon distinct (`modules.ts`) | ✅ |
 | **0.3.29** | Guidance (PLAN-0.8 4/5) | `ui/src/guide.tsx`: `GuideCard` above the page (a waiting page's card with Go to, from `step()` and `needs()` in `side.tsx`; else the module's hint with the page's first two `ACTS`, closed with × or for good in localStorage), `status()` words in the status bar, `gettingStarted(module)` with `DOES` (one line per page, `modules.ts`); Help › Show Hints Again; `.content` is a column | ✅ |
-| 0.3.30 | Access | Ribbon collapse, shortcuts in tooltips, keyboard focus and labels, checked on laptop screens. |🔜 |
-| 0.3.31 | Heat treatment and phase diagrams | Hardenability, tempering, welding preheat; binary phase diagrams with the lever rule from published thermodynamic assessments. | ⬜ |
+| **0.3.30** | Access (PLAN-0.8 5/5) | `ribbon.tsx`: `ribbonMin` (localStorage "ribbon-min"), peek over the page, ⌃ `.ribmin`, double-click a tab; `KEYS`/`tipOf` put shortcuts in tooltips; `aria-label` on every `B`, `role="group"` per `G`, `low` groups fold first in `fitRibbon`. `main.tsx`: Ctrl+F1, F6/Shift+F6 `region()` over tabs, ribbon, sidebar, page. `side.tsx`: aria names, `aria-current` on the open page. `:focus-visible` outlines. UI test: every page at 1366×768 and 1280×720 | ✅ |
+| 0.3.31 | Heat treatment and phase diagrams | Hardenability, tempering, welding preheat; binary phase diagrams with the lever rule from published thermodynamic assessments. |🔜 |
 | 0.4.0 | Research depth 1: DIC and EBSD together | Point-pair alignment of DIC onto EBSD, DIC masks and finite strain, a tensor toolkit. | ⬜ |
 | 0.4.1 | Research depth 2: active slip systems | A grain inspector, slip bands matched to traces, the relative displacement ratio. | ⬜ |
 | 0.4.2 | Research depth 3: slip bands and strain steps | Slip bands found automatically; several DIC strain steps in one experiment. | ⬜ |
@@ -704,9 +704,16 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 - UI tests and the guide pictures start with the hints closed (an init script) so the pages keep their layout; the 0.3.29 checks bring them back.
 - Released 0.3.29.
 
+### 2026-12-26: Session 23 (0.3.30 Access)
+
+- Built 0.3.30, the last of PLAN-0.8: the ribbon collapses to its tabs (Ctrl+F1, a double-click on a tab, ⌃; a tab clicked shows it over the page; remembered), copied from Plan's ribbon; shortcuts in ribbon and tab tooltips; least-used groups (`G low`) fold first; aria names on every ribbon, tab and sidebar button, `aria-current` on the open page; F6/Shift+F6 between tabs, ribbon, sidebar and page; `:focus-visible` outlines.
+- Measured every page at 1366×768 and 1280×720 first: nothing scrolled sideways and no name was cut (the Browse table and the structure drawings spill only inside their own scrolling or clipped boxes). The UI test now keeps it that way.
+- Guide: A laptop screen and the keyboard, with `img/ribbonmin.png`.
+- Released 0.3.30. PLAN-0.8 is done.
+
 ## 5. Known limits and next steps
 
-**Next:** 0.3.30: access (PLAN-0.8): ribbon collapse (Ctrl+F1), shortcuts in tooltips, keyboard focus and labels, checked on laptop screens. Heat treatment is 0.3.31.
+**Next:** 0.3.31: heat treatment and phase diagrams (hardenability, tempering, welding preheat; binary phase diagrams with the lever rule from published assessments). Write its plan with questions first.
 
 **Not yet checked on a real Windows PC:** printing/Save as PDF in WebView2, PNG export fonts (SVG drawn as an image may fall back from IBM Plex), the user database path, the updater install.
 

@@ -76,21 +76,21 @@ export const Side = () => {
   // A short window: keep the open module and its steps in sight.
   createEffect(on(() => mod().id, () => requestAnimationFrame(() => nav.querySelector(".ssteps")?.scrollIntoView({ block: "nearest" }))));
   return (
-    <nav class="side" ref={nav} classList={{ slim: slim() }}>
-      <div class="shead"><span>Modules</span><button class="sslim" title={slim() ? "Show the names" : "Icons only, for more room"} onClick={toggle}>{slim() ? "»" : "«"}</button><Help k="steps" /></div>
+    <nav class="side" ref={nav} classList={{ slim: slim() }} aria-label="Modules and their pages">
+      <div class="shead"><span>Modules</span><button class="sslim" aria-label={slim() ? "Show the names" : "Icons only"} aria-pressed={slim()} title={slim() ? "Show the names" : "Icons only, for more room"} onClick={toggle}>{slim() ? "»" : "«"}</button><Help k="steps" /></div>
       <For each={AREAS}>{([area, ids]) => <>
         <div class="sarea">{area}</div>
         <For each={ids}>{([id, line]) => {
           const m = MODULES.find(x => x.id === id), pl = PLANNED.find(x => x[0] === id);
           return m ? <>
-            <button class="smod" data-m={m.name} classList={{ on: mod().id === m.id }} title={`${m.name}: ${line}`} onClick={() => mod().id !== m.id && show(m.pages[0][0])}><Icon n={m.icon} /><span>{m.name}</span></button>
-            <Show when={mod().id === m.id}><div class="ssteps"><For each={m.pages}>{([v, icon, name], i) => {
+            <button class="smod" data-m={m.name} classList={{ on: mod().id === m.id }} aria-label={m.name} aria-expanded={mod().id === m.id} title={`${m.name}: ${line}`} onClick={() => mod().id !== m.id && show(m.pages[0][0])}><Icon n={m.icon} /><span>{m.name}</span></button>
+            <Show when={mod().id === m.id}><div class="ssteps" role="group" aria-label={`${m.name} pages`}><For each={m.pages}>{([v, icon, name], i) => {
               const s = () => step(v);
-              return <button class="sstep" data-p={name} classList={{ on: view() === v, done: s()[0] === "done", wait: s()[0] === "wait" }} title={`${i() + 1}. ${name}${s()[1] ? `: ${s()[1]}` : ""}`} onClick={() => show(v)}>
+              return <button class="sstep" data-p={name} classList={{ on: view() === v, done: s()[0] === "done", wait: s()[0] === "wait" }} aria-current={view() === v ? "page" : undefined} aria-label={`${i() + 1}. ${name}${s()[0] === "done" ? ", done" : s()[0] === "wait" ? ", waiting" : ""}`} title={`${i() + 1}. ${name}${s()[1] ? `: ${s()[1]}` : ""}`} onClick={() => show(v)}>
                 <b>{i() + 1}</b><Icon n={icon} /><span>{name}</span></button>;
             }}</For>
               <Show when={!slim() && next()}>{x => <button class="snext" title={step(x().p[0])[1]} onClick={() => show(x().p[0])}><small>Next</small> {x().n}. {x().p[2]}: <span>{step(x().p[0])[1]}</span></button>}</Show></div></Show>
-          </> : pl ? <button class="smod soon" title={`${pl[1]}: ${line} Arrives in ${feature(id)?.[2] ?? "a later release"}.`} onClick={() => soon(id)}><Icon n={pl[2]} /><span>{pl[1]}</span><i>{feature(id)?.[2]}</i></button> : null;
+          </> : pl ? <button class="smod soon" aria-label={`${pl[1]}, arrives in ${feature(id)?.[2] ?? "a later release"}`} title={`${pl[1]}: ${line} Arrives in ${feature(id)?.[2] ?? "a later release"}.`} onClick={() => soon(id)}><Icon n={pl[2]} /><span>{pl[1]}</span><i>{feature(id)?.[2]}</i></button> : null;
         }}</For>
       </>}</For>
     </nav>

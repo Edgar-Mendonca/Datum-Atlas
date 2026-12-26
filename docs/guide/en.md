@@ -82,6 +82,17 @@ The ribbon at a glance:
 3. **Eco:** the eco audit, its charts and greener substitutes.
 4. **Process:** process selection, the process records and the cost model.
 
+### A laptop screen and the keyboard
+
+![The ribbon collapsed to its tabs, giving the page more room.](img/ribbonmin.png)
+
+1. **Collapse the ribbon** with **⌃** at the right of the tabs, [[Ctrl+F1]], or a double-click on a tab. The tabs stay; click one and its ribbon opens over the page until you run a command or click elsewhere. **⌄** or [[Ctrl+F1]] pins it again, and Atlas remembers your choice.
+2. **The tabs** say in their tooltips what each holds; ribbon buttons with a shortcut name it, such as **Save** ([[Ctrl+S]]).
+
+On a narrow window the ribbon first hides the labels of its least-used groups (File, Find, View's Zoom and Theme, Help's links), then the others from the right; hover a button for its name. **«** at the top of the sidebar keeps only its icons.
+
+Everything works from the keyboard. [[F6]] moves between the tabs, the ribbon, the sidebar and the page ([[Shift+F6]] goes back); [[Tab]] moves to the next button and [[Enter]] or [[Space]] presses it; [[Esc]] closes a dialog, a menu or File. The button in focus has a violet outline, and every button has a name that a screen reader reads out. [[F1]] lists the shortcuts.
+
 ## Modules
 
 ![The sidebar: every module by area, and the open module's pages as numbered steps.](img/modules.png)

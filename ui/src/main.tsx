@@ -13,7 +13,7 @@ import { invoke, listen, Out, Options } from "./api";
 import { grid } from "./store";
 import { out, setOut, backstage, setBackstage, setOpts, opts, dialogs, call, openDialog, toast, loadOut, setThemeRaw, applyTheme, view, show, chart, loadDb, mat, cur, P, setChartId, setGoals, imperial, setUnits } from "./store";
 import { C } from "./cmds";
-import { TitleBar, Ribbon, palette } from "./ribbon";
+import { TitleBar, Ribbon, palette, toggleRibbon, ribbonMin } from "./ribbon";
 import { Backstage, update, checkUpdate } from "./backstage";
 import { ChartView, ChartBar, ChartTools, SelChips, Legend } from "./chart";
 import { Browse, Datasheet } from "./browse";
@@ -65,6 +65,17 @@ const ChartsPage = () => (
   )}</Show>
 );
 
+/** F6 and Shift+F6 move the keyboard between the ribbon tabs, the ribbon, the modules and the page (the ribbon is skipped while collapsed). */
+const REGIONS: [string, string[]][] = [[".tabs", ["button.on", "button:not(.file)"]], [".ribbon", ["button:not(:disabled)"]], [".side", [".sstep.on", ".smod.on", "button"]], [".content", ["button:not(:disabled), input, select, textarea, a[href], [tabindex]:not([tabindex='-1'])"]]];
+const region = (d: number) => {
+  const rs = REGIONS.filter(([r]) => !(r === ".ribbon" && ribbonMin()));
+  const at = rs.findIndex(([r]) => document.activeElement?.closest(r));
+  for (let k = 1; k <= rs.length; k++) {
+    const [r, sel] = rs[((at < 0 ? (d > 0 ? -1 : 0) : at) + d * k + rs.length * 2) % rs.length], box = document.querySelector<HTMLElement>(r);
+    const el = sel.map(x => box?.querySelector<HTMLElement>(x)).find(Boolean) ?? (box && Object.assign(box, { tabIndex: -1 }));
+    if (el) { el.focus(); return; }
+  }
+};
 const Status = () => (
   <footer class="status">
     <span class="smod">{moduleOf(view()).name}</span>
@@ -109,7 +120,9 @@ const App = () => {
     else if (ctrl && k === "p") { e.preventDefault(); C.print(); }
     else if (ctrl && k === "z" && !typing) { e.preventDefault(); C.undo(); }
     else if (ctrl && k === "y" && !typing) { e.preventDefault(); C.redo(); }
+    else if (e.key === "F1" && ctrl) { e.preventDefault(); toggleRibbon(); }
     else if (e.key === "F1") { e.preventDefault(); D.shortcuts(); }
+    else if (e.key === "F6") { e.preventDefault(); region(e.shiftKey ? -1 : 1); }
     else if (e.key === "Escape" && backstage() && out()) setBackstage(null);
   };
   return (

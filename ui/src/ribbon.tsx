@@ -1,6 +1,6 @@
 // Title bar, quick access toolbar, Tell Me and the ribbon: each module's own Home tab, Select's
 // Select, Chart and Report tabs, View and Help, and Chart Tools › Format while a chart is open.
-import { For, Show, JSX, createSignal, createMemo, onMount } from "solid-js";
+import { For, Show, JSX, createSignal, createMemo, createEffect, onMount } from "solid-js";
 import { call, out, tab, setTab, setBackstage, openMenu, Item, closeDialog, openDialog, theme, setTheme, view, show, chart, setChart, P, setChartId, db, openSheet, setCur, goals, setGoal, imperial, setUnits, cur } from "./store";
 import { C, ALL_CMDS } from "./cmds";
 import * as D from "./dialogs";
@@ -20,19 +20,23 @@ import { step, press } from "./side";
 import { showHintsAgain } from "./guide";
 
 const GH = "https://github.com/Edgar-Mendonca/Datum-Atlas";
+/** Keyboard shortcuts named in the tooltips of the ribbon commands that have one. */
+const KEYS: Record<string, string> = { Save: "Ctrl+S", Print: "Ctrl+P", "Tell Me": "Ctrl+K", "Find a Material": "Ctrl+K", Shortcuts: "F1" };
+const tipOf = (l: string, t?: string) => { const s = t ?? l; return KEYS[l] && !s.includes("Ctrl+") ? `${s} (${KEYS[l]})` : s; };
 const B = (p: { i: string; l: string; run?: (e: MouseEvent) => void; big?: boolean; on?: boolean; off?: boolean; dd?: (e: MouseEvent) => void; title?: string; soon?: boolean }) => p.big && p.run && p.dd ? (
   // Split button: the picture runs the command, the label opens the menu.
   <div class="rbw big splitbig" classList={{ on: p.on }}>
-    <button class="rb top" title={p.title ?? p.l} onClick={e => p.run!(e)}><Icon n={p.i} /></button>
-    <button class="rb bot" title={`${p.l} options`} onClick={e => p.dd!(e)}><span>{p.l}</span><b class="car">▾</b></button>
+    <button class="rb top" title={tipOf(p.l, p.title)} aria-label={p.l} onClick={e => p.run!(e)}><Icon n={p.i} /></button>
+    <button class="rb bot" title={`${p.l} options`} aria-label={`${p.l} options`} aria-haspopup="menu" onClick={e => p.dd!(e)}><span>{p.l}</span><b class="car">▾</b></button>
   </div>
 ) : (
   <div class="rbw" classList={{ big: p.big }}>
-    <button class="rb" classList={{ big: p.big, on: p.on, soonb: p.soon }} disabled={p.off} title={p.title ?? p.l} onClick={e => (p.run ?? p.dd)?.(e)}><Icon n={p.i} />{p.big ? <span>{p.l}{p.dd && !p.run ? " ▾" : ""}</span> : <span>{p.l}</span>}{!p.big && p.dd && !p.run && <b class="car">▾</b>}</button>
-    {p.run && p.dd && <button class="rb split" onClick={e => p.dd!(e)}>▾</button>}
+    <button class="rb" classList={{ big: p.big, on: p.on, soonb: p.soon }} disabled={p.off} title={tipOf(p.l, p.title)} aria-label={p.l} aria-pressed={p.on === undefined ? undefined : !!p.on} aria-haspopup={p.dd && !p.run ? "menu" : undefined} onClick={e => (p.run ?? p.dd)?.(e)}><Icon n={p.i} />{p.big ? <span>{p.l}{p.dd && !p.run ? " ▾" : ""}</span> : <span>{p.l}</span>}{!p.big && p.dd && !p.run && <b class="car">▾</b>}</button>
+    {p.run && p.dd && <button class="rb split" title={`${p.l} options`} aria-label={`${p.l} options`} aria-haspopup="menu" onClick={e => p.dd!(e)}>▾</button>}
   </div>
 );
-const G = (p: { l: string; children: JSX.Element }) => <div class="grp"><div class="items">{p.children}</div><div class="cap">{p.l}</div></div>;
+/** A ribbon group; `low` marks one that is used least, so it folds first on a narrow window. */
+const G = (p: { l: string; low?: boolean; children: JSX.Element }) => <div class="grp" role="group" aria-label={p.l} data-low={p.low ? "1" : undefined}><div class="items">{p.children}</div><div class="cap">{p.l}</div></div>;
 const S = (p: { children: JSX.Element }) => <div class="stack">{p.children}</div>;
 /** A planned command: it has its place now and says when it arrives (feature catalogue id). */
 const N = (p: { i: string; l: string; id: string; big?: boolean }) => { const f = feature(p.id); return <B i={p.i} l={p.l} big={p.big} soon title={`${p.l}: arrives in ${f?.[2]}`} run={() => soon(p.id)} />; };
@@ -64,25 +68,38 @@ export const palette = () => openDialog(() => {
   );
 });
 
+const TAB_TIPS: Record<string, string> = { home: "The open module's commands and pages", select: "Design goal, selection stages, indices and results", chart: "Property charts: axes, tools, what they show, export",
+  report: "Compare, the selection report, eco audit and process", view: "Views, zoom and the theme", help: "The guide, Getting Started, hints, the glossary, shortcuts and updates" };
+/** The ribbon can be collapsed to its tab names (Ctrl+F1, double-click a tab, or ⌃ at the right) to give the pages
+ *  more room on a laptop; a tab clicked then shows the ribbon over the page until you click a command or elsewhere.
+ *  Kept between sessions. */
+let min0 = false;
+try { min0 = localStorage.getItem("ribbon-min") === "1"; } catch { /* no storage */ }
+export const [ribbonMin, setRibbonMin] = createSignal(min0);
+const [peek, setPeek] = createSignal(false);
+export const toggleRibbon = () => { setPeek(false); setRibbonMin(!ribbonMin()); try { localStorage.setItem("ribbon-min", ribbonMin() ? "1" : "0"); } catch { /* no storage */ } };
+const tabBtn = (e: Event) => !!(e.target as Element).closest("button:not(.file):not(.ribmin)");
+document.addEventListener("mousedown", e => { if (peek() && !(e.target as Element).closest(".ribbon, .tabs, .menu")) setPeek(false); }, true);
 export const TitleBar = (p: { update: string | null }) => (
   <header class="top">
     <div class="bar">
       <div class="qat">
         <img src="logo.svg" alt="" class="logo" />
-        <button title="Save (Ctrl+S)" onClick={() => C.save()}><Icon n="save" /></button>
-        <button title="Undo (Ctrl+Z)" disabled={!out()?.undo} onClick={C.undo}><Icon n="undo" /></button>
-        <button title="Redo (Ctrl+Y)" disabled={!out()?.redo} onClick={C.redo}><Icon n="redo" /></button>
-        <button title="Print (Ctrl+P)" onClick={C.print}><Icon n="print" /></button>
+        <button title="Save (Ctrl+S)" aria-label="Save" onClick={() => C.save()}><Icon n="save" /></button>
+        <button title="Undo (Ctrl+Z)" aria-label="Undo" disabled={!out()?.undo} onClick={C.undo}><Icon n="undo" /></button>
+        <button title="Redo (Ctrl+Y)" aria-label="Redo" disabled={!out()?.redo} onClick={C.redo}><Icon n="redo" /></button>
+        <button title="Print (Ctrl+P)" aria-label="Print" onClick={C.print}><Icon n="print" /></button>
       </div>
       <div class="title">{out() ? `${out()!.project.name}${out()!.dirty ? " •" : ""} — Datum Atlas` : "Datum Atlas"}</div>
-      <button class="search" onClick={palette} title="Tell me what you want to do (Alt+Q)"><Icon n="search" /><span>Tell me what you want to do</span><kbd>Ctrl+K</kbd></button>
+      <button class="search" onClick={palette} title="Tell me what you want to do (Ctrl+K or Alt+Q)"><Icon n="search" /><span>Tell me what you want to do</span><kbd>Ctrl+K</kbd></button>
       <Show when={p.update}><button class="upd" onClick={() => setBackstage("about")}>Update {p.update} available</button></Show>
-      <button class="theme" title="Theme: Auto follows Windows" onClick={() => setTheme(theme() === "auto" ? "light" : theme() === "light" ? "dark" : "auto")}>Theme · {theme()}</button>
+      <button class="theme" title="Theme: Auto follows Windows (View › Theme)" onClick={() => setTheme(theme() === "auto" ? "light" : theme() === "light" ? "dark" : "auto")}>Theme · {theme()}</button>
     </div>
-    <nav class="tabs">
-      <button class="file" onClick={() => setBackstage("home")}>File</button>
-      <For each={([["home", "Home"], ["select", "Select"], ["chart", "Chart"], ["report", "Report"], ["view", "View"], ["help", "Help"]] as [string, string][]).filter(([k]) => k === "view" || k === "help" || moduleOf(view()).tabs.includes(k))}>{([k, l]) => <button classList={{ on: tab() === k }} onClick={() => setTab(k)}>{l}</button>}</For>
-      <Show when={view() === "charts"}><div class="ctxgrp"><small>Chart Tools</small><button classList={{ on: tab() === "format" }} onClick={() => setTab("format")}>Format</button></div></Show>
+    <nav class="tabs" aria-label="Ribbon tabs" onClick={e => { if (ribbonMin() && tabBtn(e)) setPeek(true); }} onDblClick={e => { if (tabBtn(e)) toggleRibbon(); }}>
+      <button class="file" title="Home, open, save, print, options and the roadmap (Ctrl+N)" onClick={() => setBackstage("home")}>File</button>
+      <For each={([["home", "Home"], ["select", "Select"], ["chart", "Chart"], ["report", "Report"], ["view", "View"], ["help", "Help"]] as [string, string][]).filter(([k]) => k === "view" || k === "help" || moduleOf(view()).tabs.includes(k))}>{([k, l]) => <button classList={{ on: tab() === k }} aria-current={tab() === k ? "true" : undefined} title={`${TAB_TIPS[k]} (F6 moves between the ribbon, the modules and the page)`} onClick={() => setTab(k)}>{l}</button>}</For>
+      <Show when={view() === "charts"}><div class="ctxgrp"><small>Chart Tools</small><button classList={{ on: tab() === "format" }} aria-current={tab() === "format" ? "true" : undefined} title="Envelopes, families and the style of the open chart" onClick={() => setTab("format")}>Format</button></div></Show>
+      <button class="ribmin" aria-label={ribbonMin() ? "Pin the ribbon" : "Collapse the ribbon"} aria-expanded={!ribbonMin()} title={ribbonMin() ? "Pin the ribbon (Ctrl+F1)" : "Collapse the ribbon to its tab names, for more room (Ctrl+F1)"} onClick={toggleRibbon}><svg viewBox="0 0 12 12" width="12" height="12"><path d={ribbonMin() ? "M2 4.5 6 8.5 10 4.5" : "M2 7.5 6 3.5 10 7.5"} fill="none" stroke="currentColor" stroke-width="1.8" /></svg></button>
     </nav>
   </header>
 );
@@ -96,7 +113,9 @@ const fitRibbon = (el: HTMLElement) => {
     const over = () => el.scrollWidth > el.clientWidth + 1;
     if (!over()) return;
     el.dataset.fit = "1";
-    for (const lvl of ["2", "3"]) for (let i = gs.length - 1; i >= 0 && over(); i--) gs[i].dataset.fit = lvl;
+    // The least-used groups fold first, then the rest from the right.
+    const order = [...gs.filter(g => g.dataset.low).reverse(), ...gs.filter(g => !g.dataset.low).reverse()];
+    for (const lvl of ["2", "3"]) for (const g of order) { if (!over()) break; g.dataset.fit = lvl; }
   };
   new ResizeObserver(fit).observe(el);
   new MutationObserver(() => requestAnimationFrame(fit)).observe(el, { childList: true, subtree: false });
@@ -114,7 +133,7 @@ const chartsMenu = (): Item[] => P().charts.map(c => ({ label: c.name, on: c.id 
 const sels = () => chart()?.sels ?? [];
 const mod = () => moduleOf(view()).id;
 const name = () => moduleOf(view()).pages.find(x => x[0] === view())?.[2] ?? "";
-const FileG = () => <G l="File"><S><B i="save" l="Save" run={() => C.save()} /><B i="print" l="Print" run={C.print} /><B i="search" l="Tell Me" title="Find a command or a material (Ctrl+K)" run={palette} /></S></G>;
+const FileG = () => <G l="File" low><S><B i="save" l="Save" run={() => C.save()} /><B i="print" l="Print" run={C.print} /><B i="search" l="Tell Me" title="Find a command or a material (Ctrl+K)" run={palette} /></S></G>;
 /** A module's Home tab: the open page's commands (big for the first two), then Save, Print and Tell Me. */
 const ModHome = () => (
   <>
@@ -125,7 +144,8 @@ const ModHome = () => (
   </>
 );
 export const Ribbon = () => (
-  <section class="ribbon" ref={fitRibbon}>
+  <section class="ribbon" ref={el => { fitRibbon(el); createEffect(() => { if (peek()) el.style.top = `${document.querySelector(".tabs")?.getBoundingClientRect().bottom ?? 0}px`; }); }} role="toolbar" aria-label="Ribbon" classList={{ min: ribbonMin(), peek: ribbonMin() && peek() }}
+    onClick={e => { if (peek() && (e.target as Element).closest("button")) setPeek(false); }}>
     <Show when={tab() === "home" && !["select", "library", "eco", "make"].includes(mod())}><ModHome /></Show>
     <Show when={tab() === "home" && mod() === "eco"}>
       <G l="Eco audit"><B big i="eco" l="Eco Audit" title="Energy and CO₂ through the product's life" run={() => show("eco")} /><B big i="eco" l="Greener Substitutes" title="Materials that do the job of the selected one with less CO₂" run={() => greener(cur())} />
@@ -140,8 +160,8 @@ export const Ribbon = () => (
       <G l="Start"><B big i="setup" l="Setup" title="The requirements: function, constraints, objective" run={() => show("setup")} /><B big i="goal" l="Design Goal" title="Pick what the part must do; the chart, line and limits follow" dd={e => openMenu(e, goalMenu())} /><B big i="atlas" l="Property Chart" run={() => show("charts")} dd={e => openMenu(e, chartsMenu())} /></G>
       <G l="Select"><B big i="filter" l="Add Limit" title="A minimum or maximum value" run={C.addLimit} /><B big i="index" l="Selection Line" run={() => C.line(chart() ? activeLine(chart()!)?.slope ?? 2 : 2)} dd={e => openMenu(e, lineMenu())} /><B big i="results" l="Results" run={() => show("results")} /></G>
       <G l="Materials"><S><B i="tree" l="Browse" run={() => show("browse")} /><B i="datasheet" l="Datasheet" run={C.sheet} /><B i="material" l="Add Material" run={C.addMaterial} /></S></G>
-      <G l="Find"><S><B i="search" l="Find a Material" title="Search by name, designation, synonym or use (Ctrl+K)" run={palette} /><B i="units" l={imperial() ? "Imperial Units" : "SI Units"} title="Switch between SI and imperial units" run={() => setUnits(imperial() ? "si" : "imperial")} /><B i="source" l="Sources" run={() => show("sources")} /></S></G>
-      <G l="File"><S><B i="save" l="Save" run={() => C.save()} /><B i="print" l="Print" run={C.print} /><B i="export" l="Export Chart" run={() => C.exportChart("svg")} /></S></G>
+      <G l="Find" low><S><B i="search" l="Find a Material" title="Search by name, designation, synonym or use (Ctrl+K)" run={palette} /><B i="units" l={imperial() ? "Imperial Units" : "SI Units"} title="Switch between SI and imperial units" run={() => setUnits(imperial() ? "si" : "imperial")} /><B i="source" l="Sources" run={() => show("sources")} /></S></G>
+      <G l="File" low><S><B i="save" l="Save" run={() => C.save()} /><B i="print" l="Print" run={C.print} /><B i="export" l="Export Chart" run={() => C.exportChart("svg")} /></S></G>
     </Show>
     <Show when={tab() === "select"}>
       <G l="Goal"><B big i="goal" l="Design Goal" dd={e => openMenu(e, goalMenu())} /></G>
@@ -167,7 +187,7 @@ export const Ribbon = () => (
       <G l="Materials"><B big i="tree" l="Browse" run={() => show("browse")} /><B big i="datasheet" l="Datasheet" run={C.sheet} /><B big i="material" l="Add Material" run={C.addMaterial} /></G>
       <G l="Databases"><B big i="db" l="Data" run={() => show("data")} /><B big i="source" l="Sources" run={() => show("sources")} /><S><B i="import" l="Import Spreadsheet / CSV" run={importMaterials} /><B i="export" l="Save My Materials" dd={e => openMenu(e, [{ label: "As a database (.datdb), to share", run: () => saveMine("datdb") }, { label: "As a spreadsheet (.xlsx)", run: () => saveMine("xlsx") }, { label: "As CSV", run: () => saveMine("csv") }])} /><B i="db" l="Open Database" run={openDatabase} /></S></G>
       <G l="Properties"><S><B i="fx" l="Formula Property" title="A property of your own: a formula of other properties" run={() => editFormulas()} /><B i="units" l={imperial() ? "Imperial Units" : "SI Units"} run={() => setUnits(imperial() ? "si" : "imperial")} /><N i="image" l="Pictures" id="A10" /></S></G>
-      <G l="Find"><S><B i="search" l="Find a Material" title="Search by name, designation, synonym or use (Ctrl+K)" run={palette} /><B i="save" l="Save" run={() => C.save()} /><B i="print" l="Print" run={C.print} /></S></G>
+      <G l="Find" low><S><B i="search" l="Find a Material" title="Search by name, designation, synonym or use (Ctrl+K)" run={palette} /><B i="save" l="Save" run={() => C.save()} /><B i="print" l="Print" run={C.print} /></S></G>
     </Show>
     <Show when={tab() === "report"}>
       <G l="Compare"><B big i="compare" l="Compare" title="Two to six materials side by side" run={() => show("compare")} /><B big i="radar" l="Radar Chart" run={() => show("compare")} /></G>
@@ -177,16 +197,16 @@ export const Ribbon = () => (
     </Show>
     <Show when={tab() === "view"}>
       <G l="Views"><B big i="atlas" l="Chart" run={() => show("charts")} /><B big i="tree" l="Browse" run={() => show("browse")} /><B big i="results" l="Results" run={() => show("results")} /><S><B i="filter" l="Stages" run={() => show("stages")} /><B i="db" l="Data" run={() => show("data")} /><B i="setup" l="Setup" run={() => show("setup")} /></S></G>
-      <G l="Zoom"><S><B i="zin" l="Zoom In" run={() => C.zoom(1.4)} /><B i="zout" l="Zoom Out" run={() => C.zoom(1 / 1.4)} /><B i="fit" l="Fit" run={C.fit} /></S></G>
-      <G l="Theme"><S><For each={[["auto", "Auto (Windows)"], ["light", "Light"], ["dark", "Dark"]]}>{([k, l]) => <B i="style" l={l} on={theme() === k} run={() => setTheme(k)} />}</For></S></G>
+      <G l="Zoom" low><S><B i="zin" l="Zoom In" run={() => C.zoom(1.4)} /><B i="zout" l="Zoom Out" run={() => C.zoom(1 / 1.4)} /><B i="fit" l="Fit" run={C.fit} /></S></G>
+      <G l="Theme" low><S><For each={[["auto", "Auto (Windows)"], ["light", "Light"], ["dark", "Dark"]]}>{([k, l]) => <B i="style" l={l} on={theme() === k} run={() => setTheme(k)} />}</For></S></G>
     </Show>
     <Show when={tab() === "help"}>
       <G l="Learn"><B big i="manual" l="Guide" title="The Datum Atlas Guide (PDF): every part of the app, step by step" run={() => D.guide()} /><B big i="report" l="Getting Started" title="Getting Started: a short walk-through of the open module, and of every other" run={() => D.gettingStarted()} /><B big i="info" l="Show Hints Again" title="Bring back the hint cards you closed" run={() => { showHintsAgain(); D.toastInfo("The hint cards are back."); }} /><B big i="list" l="Roadmap" title="Everything Datum Atlas will do, and when" run={() => setBackstage("roadmap")} /><B big i="info" l="Glossary" title="Bubble, envelope, index and other terms" run={() => D.glossary()} /><B big i="help" l="What Is This Tool?" title="Every tool explained: click a ? beside a tool, or pick one here" dd={e => openMenu(e, Object.entries(HELP).map(([k, h]) => ({ label: h.t, run: () => helpCard(k) })))} /><B big i="keys" l="Shortcuts" run={() => D.shortcuts()} /><B big i="search" l="Tell Me" run={palette} /></G>
-      <G l="Assistant"><B big i="link" l="Use with an AI Assistant" title="Connect an AI assistant to Datum Atlas through the command line" run={() => D.assistant()} /></G>
-      <G l="Datum Atlas on GitHub"><B big i="github" l="GitHub" title="The project and its code" run={() => call("open_url", { url: GH })} /><B big i="tag" l="Releases" title="Every version and its change log" run={() => call("open_url", { url: `${GH}/releases` })} /><B big i="bug" l="Report an Issue" run={() => call("open_url", { url: `${GH}/issues/new` })} /></G>
-      <G l="Python engine"><B big i="info" l="Engine" title="The built-in Python engine that draws the analysis graphs: its versions" run={() => call<any>("engine").then(e => e?.versions ? D.toastInfo(`Python ${e.versions.python}, numpy ${e.versions.numpy}, matplotlib ${e.versions.matplotlib}.`) : D.toastInfo(`The Python engine is not running: ${e?.error ?? "unknown"}`))} />
+      <G l="Assistant" low><B big i="link" l="Use with an AI Assistant" title="Connect an AI assistant to Datum Atlas through the command line" run={() => D.assistant()} /></G>
+      <G l="Datum Atlas on GitHub" low><B big i="github" l="GitHub" title="The project and its code" run={() => call("open_url", { url: GH })} /><B big i="tag" l="Releases" title="Every version and its change log" run={() => call("open_url", { url: `${GH}/releases` })} /><B big i="bug" l="Report an Issue" run={() => call("open_url", { url: `${GH}/issues/new` })} /></G>
+      <G l="Python engine" low><B big i="info" l="Engine" title="The built-in Python engine that draws the analysis graphs: its versions" run={() => call<any>("engine").then(e => e?.versions ? D.toastInfo(`Python ${e.versions.python}, numpy ${e.versions.numpy}, matplotlib ${e.versions.matplotlib}.`) : D.toastInfo(`The Python engine is not running: ${e?.error ?? "unknown"}`))} />
         <B big i="upd" l="Restart Engine" title="Stop the Python engine and start a fresh one" run={restartEngine} /></G>
-      <G l="Updates"><B big i="upd" l="Check for Updates" run={() => setBackstage("about")} /></G>
+      <G l="Updates" low><B big i="upd" l="Check for Updates" run={() => setBackstage("about")} /></G>
     </Show>
   </section>
 );

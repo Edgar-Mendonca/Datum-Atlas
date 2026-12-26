@@ -911,6 +911,74 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   await shot("side-0327");
   await p.setViewportSize({ width: 1440, height: 900 });
 
+  // 0.3.30 Access: the ribbon collapses (Ctrl+F1, double-click a tab, ⌃), shortcuts in tooltips, names for every
+  // button, F6 between the regions, visible focus, the least-used groups fold first, every page fits a laptop screen.
+  await goTo(p, "Charts"); await p.waitForTimeout(200);
+  const ch0 = await p.$eval(".content", e => e.clientHeight);
+  await p.keyboard.press("Control+F1"); await p.waitForTimeout(200);
+  check("Ctrl+F1 collapses the ribbon and gives the page its room", !(await p.isVisible(".ribbon")) && (await p.$eval(".content", e => e.clientHeight)) > ch0 + 60);
+  await p.click('.tabs button:text-is("Chart")'); await p.waitForTimeout(200);
+  const pkr = await p.$eval(".ribbon", e => ({ pos: getComputedStyle(e).position, vis: e.offsetHeight > 0 }));
+  check("a tab clicked shows the ribbon over the page", pkr.vis && pkr.pos === "fixed" && (await p.$eval(".content", e => e.clientHeight)) > ch0 + 60);
+  await p.click('.ribbon button[aria-label="Log X"]'); await p.waitForTimeout(150);
+  check("a command run hides it again", !(await p.isVisible(".ribbon")));
+  await p.click('.tabs button:text-is("Chart")'); await p.waitForTimeout(100); await p.click('.ribbon button[aria-label="Log X"]'); await p.waitForTimeout(100);
+  await p.click(".tabs .ribmin"); await p.waitForTimeout(150);
+  check("⌃ pins it back, and it is remembered", (await p.isVisible(".ribbon")) && (await p.evaluate(() => localStorage.getItem("ribbon-min"))) === "0");
+  await p.dblclick('.tabs button:text-is("Chart")'); await p.waitForTimeout(150);
+  check("double-clicking a tab collapses it", !(await p.isVisible(".ribbon")) && (await p.evaluate(() => localStorage.getItem("ribbon-min"))) === "1");
+  await p.keyboard.press("Control+F1"); await p.waitForTimeout(150);
+  check("Ctrl+F1 pins it again", await p.isVisible(".ribbon"));
+  await p.click('.tabs button:text-is("Home")'); await p.waitForTimeout(100);
+  const tips = await p.evaluate(() => [...document.querySelectorAll(".ribbon button")].map(b => [b.getAttribute("aria-label"), b.title]));
+  check("ribbon tooltips name the shortcut", ["Save", "Print", "Find a Material"].every(l => tips.some(([a, t]) => a === l && /\(Ctrl\+[SPK]\)/.test(t))), JSON.stringify(tips.filter(([a]) => ["Save", "Print", "Find a Material"].includes(a))));
+  check("each tab says what it holds", (await p.$$eval(".tabs button:not(.ribmin)", bs => bs.every(b => b.title.length > 10))));
+  const noname = [];
+  for (const t of await p.$$eval(".tabs button:not(.file):not(.ribmin)", bs => bs.map(b => b.textContent.trim()))) {
+    await p.click(`.tabs button:text-is("${t}")`); await p.waitForTimeout(80);
+    noname.push(...await p.$$eval(".qat button, .tabs button, .ribbon button, .side button", bs => bs.filter(b => !(b.getAttribute("aria-label") || b.textContent.trim())).map(b => b.className || b.title)));
+  }
+  check("every button of the ribbon, tabs and sidebar has a name for a screen reader", !noname.length, [...new Set(noname)].join());
+  check("the open page is marked current in the sidebar", (await p.$eval('.side .sstep[aria-current="page"]', e => e.dataset.p)) === "Charts");
+  await p.click('.tabs button:text-is("Home")');
+  await p.evaluate(() => document.activeElement?.blur()); await p.click(".status", { position: { x: 600, y: 5 } });
+  const where = async () => p.evaluate(() => [".tabs", ".ribbon", ".side", ".content"].find(r => document.activeElement?.closest(r)) ?? document.activeElement?.tagName);
+  const walk = [];
+  for (let k = 0; k < 4; k++) { await p.keyboard.press("F6"); walk.push(await where()); }
+  await p.keyboard.press("Shift+F6"); walk.push(await where());
+  check("F6 moves between the tabs, the ribbon, the modules and the page (Shift+F6 back)", walk.join() === ".tabs,.ribbon,.side,.content,.side", walk.join());
+  await p.keyboard.press("Shift+F6"); await p.keyboard.press("Shift+F6");
+  check("F6 lands on the open tab", await p.evaluate(() => document.activeElement?.classList.contains("on") && !!document.activeElement.closest(".tabs")));
+  const ring = await p.evaluate(() => { const s = getComputedStyle(document.activeElement); return s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2; });
+  check("the keyboard focus is outlined", ring);
+  await p.keyboard.press("Tab"); await p.keyboard.press("Enter"); await p.waitForTimeout(150);
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+  check("the shortcut list names Ctrl+F1 and F6", await (async () => { await p.keyboard.press("F1"); await p.waitForTimeout(150); const t = await p.textContent(".keys"); await p.keyboard.press("Escape"); return t.includes("Ctrl+F1") && t.includes("F6"); })());
+  await p.setViewportSize({ width: 1100, height: 720 });
+  const folds = [];
+  for (const t of ["Home", "Help", "View"]) {
+    await p.click(`.tabs button:text-is("${t}")`); await p.waitForTimeout(200);
+    folds.push(await p.$$eval(".ribbon > .grp", gs => { const lv = g => +(g.dataset.fit ?? 0), lo = gs.filter(g => g.dataset.low).map(lv), hi = gs.filter(g => !g.dataset.low).map(lv); return !hi.some(h => lo.some(l => l < h)); }));
+  }
+  check("the least-used groups fold first on a narrow window", folds.every(Boolean), folds.join());
+  const laptop = [];
+  for (const [w, h] of [[1366, 768], [1280, 720]]) {
+    await p.setViewportSize({ width: w, height: h });
+    for (const v of Object.keys(PAGE_MOD).filter(k => !["Eco", "Data", "Process"].includes(k))) {
+      await goTo(p, v); await p.waitForTimeout(120);
+      const r = await p.evaluate(() => {
+        const out = [], c = document.querySelector(".content");
+        if (c.scrollWidth > c.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth) out.push("scrolls sideways");
+        for (const e of document.querySelectorAll(".side span, .tabs button, .ribbon .cap, .ribbon .rb span, .content h1, .content h2, .content h3, .content th"))
+          if (e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).fontSize !== "0px") out.push(`"${e.textContent.trim().slice(0, 30)}" cut`);
+        return out;
+      });
+      if (r.length) laptop.push(`${w}×${h} ${v}: ${r.join(", ")}`);
+    }
+  }
+  check("every page fits 1366×768 and 1280×720: nothing scrolls sideways, no name is cut", !laptop.length, laptop.join(" | "));
+  await p.setViewportSize({ width: 1440, height: 900 });
+
   // No commercial product names anywhere in the window (FAMILY §13): every page, ribbon tab,
   // dialog and ? card, with tooltips. Formats the app reads or writes (.xlsx, CSV, SVG…) are fine.
   const PRODUCTS = /\b(Excel|Microsoft|PowerPoint|Word document|MS Office|MS Project|Granta|EduPack|CES Selector|Ansys|MatWeb|Total ?Materia|MakeItFrom|Matmatch|MaterialHub|AZoM|Wikipedia|Knovel|SpringerMaterials|SolidWorks|AutoCAD|CATIA|MATLAB|Google Sheets|LibreOffice|Apple Numbers|Siemens|Altair|OriginPro|Tableau|Power BI)\b/;

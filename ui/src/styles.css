@@ -1093,3 +1093,13 @@ h1 .help, h2 .help, h3 .help, h4 .help { margin-left: 4px; }
 .gswalk li div span { color: var(--text2); }
 .status .smod { font-weight: 600; color: var(--text); }
 .status .sword + .sword::before { content: "· "; color: var(--muted); }
+
+/* 0.3.30 Access: the ribbon collapses to its tabs (Ctrl+F1); a clicked tab shows it over the page. Keyboard focus is always visible. */
+.ribbon.min { display: none; }
+.ribbon.min.peek { display: flex; position: fixed; left: 0; right: 0; z-index: 40; box-shadow: 0 8px 18px rgba(16, 32, 56, .18); }
+.tabs .ribmin { margin-left: auto; align-self: center; padding: 4px 8px; color: var(--muted); border: 0; }
+.tabs .ribmin:hover { color: var(--blue); }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.rb:focus-visible, .side button:focus-visible, .tabs button:focus-visible, .hintcard button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: -1px; }
+.content:focus-visible, .side:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
