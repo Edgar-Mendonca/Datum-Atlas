@@ -419,6 +419,14 @@ async fn phase_search(app: AppHandle, st: State<'_, St>, index: usize, ask: datu
 #[tauri::command]
 fn xrd_example_mix(st: State<St>) -> R<Value> { let mut a = st.lock(); let it = datum_atlas_core::xrd::add(&a.doc.p.research, datum_atlas_core::xrd::example_mix()?)?; keep(&mut a, "xrd", Some(it)) }
 
+/// Heat treatment of a steel from its composition: temperatures, hardenability, Jominy curve.
+#[tauri::command]
+fn heat_steel(ask: datum_atlas_core::heat::SteelAsk) -> R<datum_atlas_core::heat::SteelOut> { datum_atlas_core::heat::steel(&ask) }
+
+/// Tempering of a steel: the tempering parameter, equal-effect time and tempered hardness.
+#[tauri::command]
+fn heat_temper(ask: datum_atlas_core::heat::TemperAsk) -> R<datum_atlas_core::heat::TemperOut> { datum_atlas_core::heat::temper(&ask) }
+
 /// Corrosion: the metals with E–pH data and the notes on the data.
 #[tauri::command]
 fn corrosion_info() -> Value { datum_atlas_core::corrosion::info() }
@@ -1002,7 +1010,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            state, apply, history, new_project, templates, database, save_material, delete_material, open, save, save_file, export_results, databases, open_database, close_database, export_database, import_preview, import_materials, pick_logo, copy_text, copy_png, goal_list, eco_data, substitutes, processes, microstructure, elements, composition, crystal, crystal_info, tensile_read, tensile_example, lab_example, test_material, image_analyse, image_example, image_keep, image_kept, synth_generate, synth_csv, synth_ebsd, ipf_key, ebsd_open, ebsd_example, ebsd_draw, ebsd_grains, ebsd_figure, dic_open, dic_example, dic_draw, dic_profile, dic_link, dic_link_example, corrosion_info, pourbaix, galvanic, kinetics, xrd_open, xrd_example, xrd_remove, xrd_analyse, xrd_plot, cif_open, cif_example, cif_remove, cif_pattern, cod_status, cod_download, cod_import, phase_search, xrd_example_mix, graph, graph_export, engine, restart_engine,
+            state, apply, history, new_project, templates, database, save_material, delete_material, open, save, save_file, export_results, databases, open_database, close_database, export_database, import_preview, import_materials, pick_logo, copy_text, copy_png, goal_list, eco_data, substitutes, processes, microstructure, elements, composition, crystal, crystal_info, tensile_read, tensile_example, lab_example, test_material, image_analyse, image_example, image_keep, image_kept, synth_generate, synth_csv, synth_ebsd, ipf_key, ebsd_open, ebsd_example, ebsd_draw, ebsd_grains, ebsd_figure, dic_open, dic_example, dic_draw, dic_profile, dic_link, dic_link_example, heat_steel, heat_temper, corrosion_info, pourbaix, galvanic, kinetics, xrd_open, xrd_example, xrd_remove, xrd_analyse, xrd_plot, cif_open, cif_example, cif_remove, cif_pattern, cod_status, cod_download, cod_import, phase_search, xrd_example_mix, graph, graph_export, engine, restart_engine,
             options, set_options, autosave, recovery, recover, recent, startup_file, version, open_url, quit, check_update, install_update, guide
         ])
         .run(tauri::generate_context!())

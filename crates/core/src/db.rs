@@ -175,7 +175,7 @@ pub fn search<'a>(mats: &'a [Material], q: &str) -> Vec<&'a Material> {
 }
 
 /// Kinds of source the built-in data may cite: open, public or free only (the user's rule).
-pub const OPEN_KINDS: &[&str] = &["handbook", "government", "open-dataset", "datasheet", "university", "textbook-typical", "estimate"];
+pub const OPEN_KINDS: &[&str] = &["handbook", "government", "open-dataset", "datasheet", "university", "paper", "textbook-typical", "estimate"];
 /// Proprietary or licensed materials databases and aggregator sites: never cited, never used to check.
 const BARRED: &[&str] = &["matweb", "makeitfrom", "totalmateria", "total materia", "granta", "edupack", "matmatch", "materialhub", "suppliersonline", "azom", "wikipedia", "knovel", "springermaterials", "matdat", "ulprospector", "circularecology",
     // Marketplaces, distributors and pages that restate a licensed standard: cite the producer or a public handbook instead.
@@ -209,6 +209,14 @@ pub fn check(db: &Database, extra_sources: &[Source]) -> Vec<String> {
                 Some(v) if general.contains(v.src()) => errs.push(at(format!("{k}: marked checked but cites {:?}, not a specific source", v.src()))),
                 _ => {}
             }
+        }
+        if let Some(c) = &m.comp {
+            if !srcs.contains(c.src.as_str()) { errs.push(at(format!("composition: source {:?} not found", c.src))); }
+            for (el, [lo, hi]) in &c.wt {
+                if !crate::elements::elements().iter().any(|x| &x.symbol == el) { errs.push(at(format!("composition: unknown element {el}"))); }
+                if !(lo.is_finite() && hi.is_finite()) || *lo < 0.0 || lo > hi || *hi > 100.0 { errs.push(at(format!("composition: {el} {lo}–{hi} wt %"))); }
+            }
+            if c.wt.values().map(|r| r[0]).sum::<f64>() > 100.0 { errs.push(at("composition: the lows add up to more than 100 wt %".into())); }
         }
         for (k, v) in &m.props {
             let Some(p) = prop(k) else { errs.push(at(format!("unknown property {k}"))); continue };

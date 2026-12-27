@@ -14,6 +14,8 @@ export interface Material {
   origin?: string;
   id: string; name: string; family: string[]; syn: string[]; des: Record<string, string>; props: Record<string, Val>;
   notes: string; uses: string; status: string; user: boolean; checked: string[];
+  /** A typical composition in wt %: each element's [low, high] (low 0 for a maximum only); iron is the balance. */
+  comp?: { wt: Record<string, [number, number]>; src: string; note: string };
 }
 export interface Source { id: string; title: string; author: string; publisher: string; year: string; url: string; licence: string; kind: string; note: string }
 export interface Prop { key: string; name: string; sym: string; group: string; unit: string; kind: "range" | "flag" | "rating"; log: boolean; about: string; imperial: [string, number, number] | null }

@@ -88,6 +88,8 @@ fn handle(s: &mut St, cmd: &str, a: &Value) -> Result<Value, String> {
         "xrd_remove" => { let it = datum_atlas_core::xrd::remove(&s.doc.p.research, a["index"].as_u64().unwrap_or(0) as usize)?; s.doc.apply(Op::Research { which: "xrd".into(), item: it.map(Box::new) })?; out(s) }
         "xrd_analyse" => { let ps = datum_atlas_core::xrd::kept(&s.doc.p.research)?; let q: datum_atlas_core::xrd::Ask = serde_json::from_value(a["ask"].clone()).map_err(|e| e.to_string())?; json!(datum_atlas_core::xrd::analyse(ps.get(a["index"].as_u64().unwrap_or(0) as usize).ok_or("That pattern is no longer open.")?, &q)?) }
         "xrd_plot" => json!(datum_atlas_core::xrd::for_plot(&s.doc.p.research)?),
+        "heat_steel" => json!(datum_atlas_core::heat::steel(&serde_json::from_value(a["ask"].clone()).map_err(|e| e.to_string())?)?),
+        "heat_temper" => json!(datum_atlas_core::heat::temper(&serde_json::from_value(a["ask"].clone()).map_err(|e| e.to_string())?)?),
         "corrosion_info" => datum_atlas_core::corrosion::info(),
         "pourbaix" => json!(datum_atlas_core::corrosion::pourbaix(&serde_json::from_value(a["ask"].clone()).map_err(|e| e.to_string())?)?),
         "galvanic" => json!(datum_atlas_core::corrosion::couple(&serde_json::from_value(a["a"].clone()).map_err(|e| e.to_string())?, &serde_json::from_value(a["b"].clone()).map_err(|e| e.to_string())?, a["area"].as_f64().unwrap_or(0.0))?),

@@ -13,6 +13,8 @@ import type { View } from "./store";
 
 /** A step's state and what it needs: "done", "" (can be done now) or "wait" (an earlier step first). */
 export type Step = ["done" | "" | "wait", string];
+/** The carbon content of the steel on Heat treatment › Steel (0 until one is given). */
+export const heatC = (): number => +((out()?.project.ui as any)?.heat?.wt?.C ?? 0) || 0;
 const has = (b: unknown, done: string, todo: string): Step => b ? ["done", done] : ["", todo];
 export const step = (v: View): Step => {
   const o = out(); if (!o) return ["", ""];
@@ -39,6 +41,8 @@ export const step = (v: View): Step => {
     case "ebsd": return has(map, "A map is open.", "Open an orientation map.");
     case "ebsdgrains": case "polefig": return map ? ["", "From the open map."] : ["wait", "Open a map first."];
     case "dic": return has(kept("dic"), "A field is open.", "Open a displacement field.");
+    case "steel": return has(heatC() > 0, "A composition is in.", "Type a composition, take one from the Library, or try the example.");
+    case "temper": return heatC() > 0 ? ["", "Tempering of the steel on step 1."] : ["wait", "Give the steel's composition first."];
     case "bygrain": return map && kept("dic") ? ["", "Strain in each grain of the map."] : ["wait", "Open an EBSD map and a strain field first."];
     default: return ["", ""];
   }
@@ -54,6 +58,7 @@ export const needs = (v: View): View | null => {
     case "xrdpeaks": case "xrdid": return "xrdpatterns";
     case "ebsdgrains": case "polefig": return "ebsd";
     case "bygrain": return kept("ebsd") ? "dic" : "ebsd";
+    case "temper": return "steel";
     default: return null;
   }
 };

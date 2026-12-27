@@ -10,7 +10,7 @@ const srv = http.createServer((q, r) => {
   const f = path.join(root, q.url === "/" ? "index.html" : decodeURIComponent(q.url.split("?")[0]));
   fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": types[path.extname(f)] ?? "application/octet-stream" }); r.end(b); });
 });
-const PAGE_MOD = { Setup: "Select", Charts: "Select", Stages: "Select", Results: "Select", Compare: "Select", Index: "Select", Report: "Select", Browse: "Library", Datasheet: "Library", Data: "Library", Sources: "Library", "Eco audit": "Eco", Eco: "Eco", Process: "Make", Processes: "Make", Structures: "Microstructure", Elements: "Crystal", Lattice: "Crystal", Tensile: "Testing", Hardness: "Testing", Fatigue: "Testing", Creep: "Testing", Images: "Microstructure", Generator: "Microstructure", Maps: "EBSD", Grains: "EBSD", "Pole figures": "EBSD", "Strain maps": "DIC", "By grain": "DIC", "E–pH": "Corrosion", Galvanic: "Corrosion", Kinetics: "Corrosion", Patterns: "Diffraction", Peaks: "Diffraction", Phases: "Diffraction", "Phase ID": "Diffraction" };
+const PAGE_MOD = { Setup: "Select", Charts: "Select", Stages: "Select", Results: "Select", Compare: "Select", Index: "Select", Report: "Select", Browse: "Library", Datasheet: "Library", Data: "Library", Sources: "Library", "Eco audit": "Eco", Eco: "Eco", Process: "Make", Processes: "Make", Structures: "Microstructure", Elements: "Crystal", Lattice: "Crystal", Tensile: "Testing", Hardness: "Testing", Fatigue: "Testing", Creep: "Testing", Images: "Microstructure", Generator: "Microstructure", Maps: "EBSD", Grains: "EBSD", "Pole figures": "EBSD", "Strain maps": "DIC", "By grain": "DIC", "E–pH": "Corrosion", Galvanic: "Corrosion", Kinetics: "Corrosion", Patterns: "Diffraction", Peaks: "Diffraction", Phases: "Diffraction", "Phase ID": "Diffraction", Steel: "Heat treatment", Tempering: "Heat treatment" };
 /** Opens a page: switches module first when the page is in another module. */
 const goTo = async (p, t) => {
   if (t === "Eco") t = "Eco audit";
@@ -41,10 +41,10 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   await p.exposeFunction("__engine", async (cmd, args) => ask(cmd, args));
   await p.addInitScript(() => {
     // Hint cards start closed so the pages keep their layout; the 0.3.29 checks bring them back.
-    try { if (!sessionStorage.getItem("hints-set")) { localStorage.setItem("datum-atlas-hints-off", JSON.stringify(["library", "select", "eco", "make", "micro", "crystal", "xrd", "testing", "ebsd", "dic", "corrosion"])); sessionStorage.setItem("hints-set", "1"); } } catch { }
+    try { if (!sessionStorage.getItem("hints-set")) { localStorage.setItem("datum-atlas-hints-off", JSON.stringify(["library", "select", "eco", "make", "micro", "crystal", "xrd", "testing", "ebsd", "dic", "corrosion", "heat"])); sessionStorage.setItem("hints-set", "1"); } } catch { }
     const opts = { theme: "light", autosave: 0, beta: false, openLast: false, labels: false, guides: true, dpi: 300, paper: "A4", landscape: true, company: "", logo: "" };
     const fixed = { options: opts, startup_file: null, recovery: null, check_update: null, recent: [], version: "test", copy_text: null, save_file: null, set_options: undefined, export_results: "C:/Selection results.xlsx", export_database: "C:/My materials.datdb", guide: "C:/Users/me/Downloads/Datum Atlas Guide.pdf" };
-    const engine = ["state", "apply", "history", "new_project", "templates", "database", "save_material", "delete_material", "goal_list", "databases", "open_database", "close_database", "import_preview", "import_materials", "eco_data", "substitutes", "processes", "microstructure", "elements", "composition", "crystal", "crystal_info", "tensile_read", "tensile_example", "lab_example", "test_material", "image_analyse", "image_example", "image_keep", "image_kept", "synth_generate", "synth_csv", "synth_ebsd", "ipf_key", "ebsd_open", "ebsd_example", "ebsd_draw", "ebsd_grains", "ebsd_figure", "dic_open", "dic_example", "dic_draw", "dic_profile", "dic_link", "dic_link_example", "corrosion_info", "pourbaix", "galvanic", "kinetics", "xrd_open", "xrd_example", "xrd_remove", "xrd_analyse", "xrd_plot", "cif_open", "cif_example", "cif_remove", "cif_pattern", "cod_status", "cod_download", "cod_import", "phase_search", "xrd_example_mix", "graph", "graph_export", "engine", "restart_engine", "save", "open"];
+    const engine = ["state", "apply", "history", "new_project", "templates", "database", "save_material", "delete_material", "goal_list", "databases", "open_database", "close_database", "import_preview", "import_materials", "eco_data", "substitutes", "processes", "microstructure", "elements", "composition", "crystal", "crystal_info", "tensile_read", "tensile_example", "lab_example", "test_material", "image_analyse", "image_example", "image_keep", "image_kept", "synth_generate", "synth_csv", "synth_ebsd", "ipf_key", "ebsd_open", "ebsd_example", "ebsd_draw", "ebsd_grains", "ebsd_figure", "dic_open", "dic_example", "dic_draw", "dic_profile", "dic_link", "dic_link_example", "heat_steel", "heat_temper", "corrosion_info", "pourbaix", "galvanic", "kinetics", "xrd_open", "xrd_example", "xrd_remove", "xrd_analyse", "xrd_plot", "cif_open", "cif_example", "cif_remove", "cif_pattern", "cod_status", "cod_download", "cod_import", "phase_search", "xrd_example_mix", "graph", "graph_export", "engine", "restart_engine", "save", "open"];
     window.__calls = [];
     window.__TAURI__ = { core: { invoke: async (c, a) => {
       window.__calls.push([c, a]);
@@ -159,7 +159,7 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   await p.click('.micrograph button:has-text("Typical structure")');
   await p.waitForTimeout(500);
   check("“Typical structure” opens the Microstructure module on that material", (await p.textContent(".side .smod.on")).includes("Micro") && !!(await p.$(".structpage .focus .micro svg")) && (await p.$$(".structpage .scard")).length >= 30);
-  check("the sidebar lists the modules and the planned ones with their release", (await p.textContent(".side")).includes("Library") && (await p.textContent(".side .smod.soon")).includes("Heat treatment0.3.31"));
+  check("the sidebar lists every module, Heat treatment among them", (await p.textContent(".side")).includes("Library") && !!(await p.$('.side .smod[data-m="Heat treatment"]')) && !(await p.$(".side .smod.soon")));
   // Crystal › Elements: the periodic table, an element card, colour by a property, composition.
   await goTo(p, "Elements");
   await p.waitForSelector(".elpage .el");
@@ -810,13 +810,13 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   check("Home in sections: Modules, Templates, Examples, Recent", (await p.$$eval(".home .hsec .hhead h2", h => h.map(x => x.textContent))).join("|") === "Modules|Templates|Examples|Recent");
   check("three ways to start, New selection first", (await p.$$eval(".home .start b", b => b.map(x => x.textContent))).join("|") === "New selection|Open…|Import materials…");
   const areas = await p.$$eval(".home .area", a => a.map(x => [x.querySelector("h3").textContent, [...x.querySelectorAll(".mtile b")].map(b => b.childNodes[0].textContent.trim())]));
-  const allMods = ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Crystal", "Diffraction", "EBSD", "DIC"];
-  check("modules in three areas, each module once, Heat treatment shown as planned", areas.length === 3 && areas.flatMap(a => a[1]).filter(n => n !== "Heat treatment").sort().join() === [...allMods].sort().join() && (await p.textContent(".home .mtile.soon")).includes("Heat treatment"), JSON.stringify(areas));
+  const allMods = ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Heat treatment", "Crystal", "Diffraction", "EBSD", "DIC"];
+  check("modules in three areas, each module once, none planned", areas.length === 3 && areas.flatMap(a => a[1]).sort().join() === [...allMods].sort().join() && !(await p.$(".home .mtile.soon")), JSON.stringify(areas));
   await p.click('.home .mtile:has(b:text-is("Diffraction"))'); await p.waitForTimeout(300);
   check("a module tile opens that module's first page", !(await p.$(".bs")) && (await p.textContent(".side .smod.on")).includes("Diffraction") && !!(await p.$('.side .sstep.on[data-p="Patterns"]')));
   await openHome();
   check("Recent says what will appear there when empty", (await p.textContent(".home .hsec:last-child")).includes("Projects you open or save appear here"));
-  for (const [chip, n] of [["Research", 5], ["Lab and test data", 4], ["All", 9]]) { await p.click(`.home .chips button:text-is("${chip}")`); await p.waitForTimeout(100); check(`Examples: the ${chip} chip shows ${n}`, (await p.$$(".home .mtiles.ex .mtile")).length === n); }
+  for (const [chip, n] of [["Research", 5], ["Lab and test data", 5], ["All", 10]]) { await p.click(`.home .chips button:text-is("${chip}")`); await p.waitForTimeout(100); check(`Examples: the ${chip} chip shows ${n}`, (await p.$$(".home .mtiles.ex .mtile")).length === n); }
   const exNames = await p.$$eval(".home .mtiles.ex .mtile b", b => b.map(x => x.textContent));
   for (const name of exNames) {
     await openHome(); await p.click(`.home .mtiles.ex .mtile:has(b:text-is("${name}"))`);
@@ -838,7 +838,7 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   // 0.3.27 Find your way: every module in the sidebar by area, the open module's pages as numbered
   // steps that say what is missing, Next, each module's own Home tab, the sidebar folded to icons.
   const sideList = await p.$$eval(".side .sarea, .side .smod", es => es.map(e => e.classList.contains("sarea") ? "#" + e.textContent : (e.dataset.m ?? e.querySelector("span").textContent)));
-  check("the sidebar: three areas with every module once, Heat treatment planned", sideList.join() === "#Choose materials,Library,Select,Eco,Make,#Lab and test data,Testing,Microstructure,Corrosion,Heat treatment,#Research,Crystal,Diffraction,EBSD,DIC", sideList.join());
+  check("the sidebar: three areas with every module once", sideList.join() === "#Choose materials,Library,Select,Eco,Make,#Lab and test data,Testing,Microstructure,Corrosion,Heat treatment,#Research,Crystal,Diffraction,EBSD,DIC", sideList.join());
   const steps = await p.$$eval(".side .sstep", es => es.map(e => [e.querySelector("b").textContent, e.dataset.p, e.className.replace("sstep", "").trim(), e.title]));
   check("Select's pages are steps 1 to 7 in the order of work", steps.map(x => x[0] + x[1]).join() === "1Setup,2Charts,3Stages,4Results,5Compare,6Index,7Report", JSON.stringify(steps));
   check("a step done is marked, and one waiting says what it needs", steps[1][2].includes("done") && steps[3][2].includes("wait") && steps[3][3].includes("Add a selection stage first"), JSON.stringify(steps));
@@ -861,7 +861,7 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   await p.click(".side .sslim"); await p.waitForTimeout(150);
   await p.setViewportSize({ width: 1280, height: 720 });
   const hidden = [];
-  for (const m of ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Crystal", "Diffraction", "EBSD", "DIC"]) {
+  for (const m of ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Heat treatment", "Crystal", "Diffraction", "EBSD", "DIC"]) {
     await p.click(`.side .smod[data-m="${m}"]`); await p.waitForTimeout(150);
     const ok = await p.$eval(".side", s => { const r = s.getBoundingClientRect(), l = [...s.querySelectorAll(".ssteps .sstep")].pop().getBoundingClientRect(), t = s.querySelector(".smod.on").getBoundingClientRect(); return t.top >= r.top - 1 && l.bottom <= r.bottom + 1; });
     if (!ok) hidden.push(m);
@@ -869,12 +869,12 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   check("at 1280×720 every module's steps are in sight when it opens", !hidden.length, hidden.join());
   // 0.3.28 Icons: one of its own for each module and page, every one in the sprite, fills that follow the theme.
   const icons = [];
-  for (const m of ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Crystal", "Diffraction", "EBSD", "DIC"]) {
+  for (const m of ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Heat treatment", "Crystal", "Diffraction", "EBSD", "DIC"]) {
     await p.click(`.side .smod[data-m="${m}"]`); await p.waitForTimeout(80);
     icons.push(...await p.$$eval(".side .smod.on use, .side .sstep use", us => us.map(u => u.getAttribute("href"))));
   }
   const dup = icons.filter((x, i) => icons.indexOf(x) !== i);
-  check("every module and page has an icon of its own", icons.length === 11 + 35 && !dup.length, `${icons.length} icons, repeated: ${dup.join()}`);
+  check("every module and page has an icon of its own", icons.length === 12 + 37 && !dup.length, `${icons.length} icons, repeated: ${dup.join()}`);
   const lost = await p.evaluate(() => [...new Set([...document.querySelectorAll("use")].map(u => u.getAttribute("href")))].filter(h => !document.querySelector(h)));
   check("every icon in the window is drawn", !lost.length, lost.join());
   const fills = await p.evaluate(() => { const g = () => getComputedStyle(document.documentElement).getPropertyValue("--ic-b").trim(), t = document.documentElement.dataset.theme, l = (document.documentElement.dataset.theme = "light", g()), d = (document.documentElement.dataset.theme = "dark", g()); document.documentElement.dataset.theme = t; return [l, d, document.querySelectorAll("symbol [style*='--ic-']").length]; });
@@ -906,7 +906,7 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   check("a walk-through step opens its page", !(await p.$(".gs")) && (await p.$eval(".side .sstep.on", e => e.dataset.p)) === "Galvanic");
   await goTo(p, "Patterns"); await p.waitForTimeout(150);
   check("the status line counts the module's work", /\d+ patterns?/.test(await p.textContent(".status")), await p.textContent(".status"));
-  await p.evaluate(() => localStorage.setItem("datum-atlas-hints-off", JSON.stringify(["library", "select", "eco", "make", "micro", "crystal", "xrd", "testing", "ebsd", "dic", "corrosion"])));
+  await p.evaluate(() => localStorage.setItem("datum-atlas-hints-off", JSON.stringify(["library", "select", "eco", "make", "micro", "crystal", "xrd", "testing", "ebsd", "dic", "corrosion", "heat"])));
   await goTo(p, "Tensile"); await p.waitForTimeout(200);
   await shot("side-0327");
   await p.setViewportSize({ width: 1440, height: 900 });

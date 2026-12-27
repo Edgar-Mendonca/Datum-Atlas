@@ -720,6 +720,8 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 
 - Fixed CI after Rust 1.101 (see Session 23).
 - Wrote [PLAN-0.9.md](PLAN-0.9.md): heat treatment and phase diagrams as one module of four steps (Steel, Tempering, Welding, Phase diagrams), from published formulas and assessments, never a standard's text; proposed four releases 0.3.31–0.3.34 (steels, welding, phase diagrams 1 and 2) and a Rust solver for binary diagrams; six questions. Nothing built yet.
+- Answers recorded (PLAN-0.9 §8). Started 0.3.31 (work in progress, not released): `heat.rs` (Andrews Ac1, Ac3 and Ms; Steven–Haynes Ms and Bs; Hollomon–Jaffe; DI, Jominy and tempered hardness drafted), `heat.tsx` (Steel and Tempering pages), the module in the sidebar, help cards, two icons; `Material.comp` with checks, compositions for 28 of the 39 ferrous materials from NBS Monograph 88, NIST and NASA reports (shown on the datasheet); source kind "paper".
+- Not confirmed from a primary source (so not to be released as is): Grossmann's base DI and multiplying factors, Just's Jominy equation, the martensite-hardness formulas, Grange–Hribal–Porter's tables, the bar diameter from DI and H. The papers are paywalled or on hosts this network refuses. The 11 missing compositions need makers' or foundries' datasheets on hosts not allowed here. Waiting for the user's decision.
 
 ## 5. Known limits and next steps
 

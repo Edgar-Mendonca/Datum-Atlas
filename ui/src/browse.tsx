@@ -103,7 +103,7 @@ const GROUPS = ["General", "Mechanical", "Thermal", "Electrical", "Optical", "Du
 export const Datasheet = (p: { id?: string; print?: boolean }) => {
   const m = () => mat(p.id ?? cur()) ?? db().materials[0];
   /** Sources in order of first use, numbered for the superscripts. */
-  const refs = () => { const ids: string[] = []; Object.values(m()?.props ?? {}).forEach(v => { const s = v[v.length === 4 ? 2 : v.length - 1] as string; if (!ids.includes(s)) ids.push(s); }); return ids; };
+  const refs = () => { const ids: string[] = []; if (m()?.comp) ids.push(m()!.comp!.src); Object.values(m()?.props ?? {}).forEach(v => { const s = v[v.length === 4 ? 2 : v.length - 1] as string; if (!ids.includes(s)) ids.push(s); }); return ids; };
   const srcIdx = (v: any[]) => refs().indexOf(String(v.length === 4 ? v[2] : v[v.length - 1])) + 1;
   const row = () => out()?.results.rows.find(r => r.id === m()?.id);
   return (
@@ -123,6 +123,10 @@ export const Datasheet = (p: { id?: string; print?: boolean }) => {
           <Show when={row() && out()!.results.stages.length}><div><b>Selection</b><span classList={{ ok: row()!.pass, late: !row()!.pass }}>{row()!.pass ? `Passes${row()!.rank ? `, rank ${row()!.rank}` : ""}` : `Fails: ${row()!.reasons.join("; ")}`}</span></div></Show>
           <div><b>Status</b><span>{m().user ? "Your own material." : m().origin ? `From the database “${m().origin}” (opened beside the built-in data).` : m().checked?.length ? `${m().checked.length} values checked against their source (✓); the others are drafts.` : "Draft: compiled from the sources below; not yet checked value by value."}</span></div>
         </div><Micrograph id={m().id} print={p.print} /></div>
+        <Show when={m().comp}>{c => <><h2>Composition <Show when={!p.print}><Help k="chemistry" /></Show></h2>
+          <table class="tbl dsheet dcomp"><thead><tr><For each={Object.keys(c().wt)}>{e => <th>{e}</th>}</For><th>Fe</th><th class="ref" /></tr></thead>
+            <tbody><tr><For each={Object.values(c().wt)}>{([lo, hi]) => <td>{lo === hi ? fmt(lo) : lo === 0 ? `≤ ${fmt(hi)}` : `${fmt(lo)}–${fmt(hi)}`}</td>}</For><td class="muted">balance</td><td class="ref"><sup>{refs().indexOf(c().src) + 1}</sup></td></tr></tbody></table>
+          <p class="muted small">Weight per cent{c().note ? `: ${c().note}` : ""}. Elements not shown are not given by the source.</p></>}</Show>
         <For each={GROUPS}>{g => { const ps = () => db().props.filter(x => x.group === g); const have = () => ps().filter(x => m().props[x.key]);
           return <Show when={have().length || !p.print}><h2>{g}{g === "Derived" && !p.print ? <> <Help k="derived" /></> : ""}</h2><table class="tbl dsheet"><tbody><For each={p.print ? have() : ps()}>{x => { const v = m().props[x.key];
             return <tr classList={{ nodata: !v }} title={x.about}><td>{x.name}{x.sym && <span class="sym"> {x.sym}</span>}</td><td class="r">{v ? vtext(x.key, v) : "no data"}{v && v.length === 4 ? <span class="muted"> (typical {fmt(toShown(x.key, v[3] as number))})</span> : ""}</td><td class="muted">{v ? unitOf(x.key) : ""}</td><td class="ref">{v ? <sup>{srcIdx(v as any[])}</sup> : ""}{m().checked?.includes(x.key) ? <span class="chk ok" title="Checked against the source">✓</span> : ""}</td></tr>; }}</For></tbody></table></Show>; }}</For>

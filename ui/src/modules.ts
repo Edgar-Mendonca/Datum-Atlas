@@ -3,7 +3,7 @@
 // switch to it. Planned modules show dimmed with their release (features.ts, area H).
 import type { View } from "./store";
 
-export type ModId = "library" | "select" | "eco" | "make" | "micro" | "crystal" | "testing" | "ebsd" | "dic" | "corrosion" | "xrd";
+export type ModId = "library" | "select" | "eco" | "make" | "micro" | "crystal" | "testing" | "ebsd" | "dic" | "corrosion" | "xrd" | "heat";
 export type Area = "Choose materials" | "Lab and test data" | "Research";
 export interface Module { id: ModId; name: string; short: string; icon: string; about: string; pages: [View, string, string][]; tabs: string[] }
 
@@ -30,17 +30,17 @@ export const MODULES: Module[] = [
     pages: [["dic", "strain", "Strain maps"], ["bygrain", "bygrain", "By grain"]], tabs: ["home"] },
   { id: "corrosion", name: "Corrosion", short: "Corrosion", icon: "corrode", about: "E–pH (Pourbaix) diagrams from referenced thermodynamic data, galvanic couples, and corrosion kinetics: fits, Arrhenius, rates and allowance.",
     pages: [["pourbaix", "eph", "E–pH"], ["galvanic", "galvanic", "Galvanic"], ["kinetics", "curve", "Kinetics"]], tabs: ["home"] },
+  { id: "heat", name: "Heat treatment", short: "Heat", icon: "heat", about: "A steel's transformation temperatures, hardenability and Jominy curve from its composition, and tempering; welding and phase diagrams follow.",
+    pages: [["steel", "jominy", "Steel"], ["temper", "temper", "Tempering"]], tabs: ["home"] },
 ];
 
 /** Planned modules: [feature id, name, icon]. Their release is in features.ts. */
-export const PLANNED: [string, string, string][] = [
-["H8", "Heat treatment", "heat"],
-];
+export const PLANNED: [string, string, string][] = [];
 
 /** The Home page's view of the modules: area, then [module or planned feature id, one line]. */
 export const AREAS: [Area, [string, string][]][] = [
   ["Choose materials", [["library", "Every material with its referenced values, and your own."], ["select", "Property charts, goals and indices, stages, ranked results."], ["eco", "Energy and CO₂ through a product's life."], ["make", "Which processes can make your part, and what it costs."]]],
-  ["Lab and test data", [["testing", "Tensile, hardness, fatigue and creep data."], ["micro", "Typical structures, micrograph analysis, a structure generator."], ["corrosion", "E–pH diagrams, galvanic couples, corrosion rates."], ["H8", "Hardenability, tempering and phase diagrams."]]],
+  ["Lab and test data", [["testing", "Tensile, hardness, fatigue and creep data."], ["micro", "Typical structures, micrograph analysis, a structure generator."], ["corrosion", "E–pH diagrams, galvanic couples, corrosion rates."], ["heat", "Transformation temperatures, hardenability, tempering."]]],
   ["Research", [["crystal", "The elements, lattices, spacings and projections."], ["xrd", "X-ray patterns, peaks, crystal structures and phase ID."], ["ebsd", "Orientation maps, grains and pole figures."], ["dic", "Strain maps, and strain by EBSD grain."]]],
 ];
 
@@ -50,6 +50,7 @@ export const EXAMPLES: [Area, View, string, string, string, string][] = [
   ["Lab and test data", "tensile", ".texample", "Tensile tests", "Three specimens of a steel-like curve.", "ss"],
   ["Lab and test data", "hardness", ".labex", "Hardness, fatigue, creep", "Readings, an S–N set and creep ruptures.", "hardness"],
   ["Lab and test data", "images", ".iex", "A micrograph", "Dark round particles and a scale bar.", "image"],
+  ["Lab and test data", "steel", ".hex", "A steel's hardenability", "A typical 4140: temperatures and a Jominy curve.", "jominy"],
   ["Lab and test data", "kinetics", ".kex", "Oxidation kinetics", "Mass gain against time, fitted.", "curve"],
   ["Research", "xrdpatterns", ".xex", "An X-ray pattern", "A metal with known crystallite size and strain.", "pattern"],
   ["Research", "xrdphases", ".cex", "A crystal structure", "Rock salt as a CIF file, with its pattern.", "cif"],
@@ -81,6 +82,8 @@ export const ACTS: Partial<Record<View, [string, string, string, string][]>> = {
   bygrain: [["new", "Example", ".lex", "The EBSD example map with a made-up field over it"]],
   pourbaix: [["image", "Save as Picture", ".psave", "The diagram as a PNG picture"]],
   kinetics: [["new", "Example", ".kex", "Made-up mass gain against time"]],
+  steel: [["material", "From the Library", ".hlib", "Take the composition of a library steel"], ["new", "Example", ".hex", "A typical 4140 steel"], ["export", "Jominy to CSV", ".hcsv", "The Jominy curve, as CSV"]],
+  temper: [["export", "Curve to CSV", ".tcsv2", "Tempered hardness against temperature, as CSV"]],
 };
 ACTS.fatigue = ACTS.creep = ACTS.hardness;
 
@@ -105,4 +108,5 @@ export const DOES: Record<View, string> = {
   polefig: "Pole figures and inverse pole figures of the map.", dic: "Open a displacement field: every strain component, statistics and profiles.",
   bygrain: "The strain field over an EBSD map, grain by grain.", pourbaix: "The E–pH diagram of a metal in water, from referenced data.",
   galvanic: "Two metals in contact: which one corrodes, and how badly.", kinetics: "Mass change against time: the fitted law, the rate and the allowance.",
+  steel: "A steel's composition: Ac1, Ac3, Ms and Bs, hardenability and its Jominy curve.", temper: "Tempering: the tempering parameter, equal-effect times and the hardness after tempering.",
 };

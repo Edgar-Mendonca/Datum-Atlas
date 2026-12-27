@@ -25,6 +25,7 @@ pub mod xrd;
 pub mod cif;
 pub mod phaseid;
 pub mod corrosion;
+pub mod heat;
 pub mod research;
 pub mod select;
 pub mod sheet;

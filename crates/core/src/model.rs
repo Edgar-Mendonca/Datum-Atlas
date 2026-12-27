@@ -51,6 +51,19 @@ pub struct Material {
     /// The database another material comes from, when it is not built in or yours (not saved).
     #[serde(skip_deserializing, skip_serializing_if = "String::is_empty")]
     pub origin: String,
+    /// A typical chemical composition (steels and cast irons first), with its source.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub comp: Option<Composition>,
+}
+
+/// A chemical composition in weight per cent: each element's [low, high] (low 0 where the source
+/// gives only a maximum). Elements a source does not give are gaps, never zero; iron is the balance.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Composition {
+    pub wt: BTreeMap<String, [f64; 2]>,
+    pub src: String,
+    pub note: String,
 }
 
 /// Where values come from. `kind`: handbook, government, open-dataset, datasheet, textbook-typical,

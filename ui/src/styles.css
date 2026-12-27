@@ -1103,3 +1103,16 @@ h1 .help, h2 .help, h3 .help, h4 .help { margin-left: 4px; }
 .rb:focus-visible, .side button:focus-visible, .tabs button:focus-visible, .hintcard button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: -1px; }
 .content:focus-visible, .side:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+
+/* 0.3.31 Heat treatment */
+.heatpage .ttools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 10px; }
+.heatpage .ttools input.hname { width: 180px; } .heatpage .ttools input.hgrain { width: 64px; }
+.heatpage .hcomp { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px 10px; }
+.heatpage .hcomp label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.heatpage .hcomp input { width: 100%; }
+.heatpage .imgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin: 12px 0; }
+.heatpage .cform { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 8px 0; }
+.heatpage .cform input[type=number], .heatpage td input[type=number] { width: 78px; }
+.heatpage .hwarn { border-left: 3px solid var(--amber, #C98A12); padding-left: 8px; }
+.heatpage h2 .btn { margin-left: 8px; vertical-align: middle; }
+.sheetpage .dcomp td, .sheetpage .dcomp th { text-align: center; padding: 3px 6px; }

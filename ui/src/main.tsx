@@ -31,6 +31,7 @@ import { SynthPage } from "./synth";
 import { GrainsPage, MapsPage, PoleFiguresPage } from "./ebsd";
 import { ByGrainPage, StrainPage } from "./dic";
 import { GalvanicPage, KineticsPage, PourbaixPage } from "./corrosion";
+import { SteelPage, TemperPage } from "./heat";
 import { PatternsPage, PeaksPage } from "./xrd";
 import { PhasesPage } from "./phases";
 import { PhaseIdPage } from "./phaseid";
@@ -153,6 +154,8 @@ const App = () => {
               <Match when={view() === "pourbaix"}><PourbaixPage /></Match>
               <Match when={view() === "galvanic"}><GalvanicPage /></Match>
               <Match when={view() === "kinetics"}><KineticsPage /></Match>
+              <Match when={view() === "steel"}><SteelPage /></Match>
+              <Match when={view() === "temper"}><TemperPage /></Match>
               <Match when={view() === "xrdpatterns"}><PatternsPage /></Match>
               <Match when={view() === "xrdpeaks"}><PeaksPage /></Match>
               <Match when={view() === "xrdphases"}><PhasesPage /></Match>

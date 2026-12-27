@@ -50,7 +50,7 @@ export const setTheme = (t: string) => { setThemeRaw(t); applyTheme(); setOpts({
 export const [opts, setOpts] = createSignal<Options>({ theme: "auto", autosave: 5, beta: false, openLast: false, labels: false, guides: true, dpi: 300, units: "si", paper: "A4", landscape: true, company: "", logo: "" });
 
 // ---------- what is shown ----------
-export type View = "setup" | "browse" | "datasheet" | "charts" | "stages" | "results" | "compare" | "index" | "report" | "data" | "sources" | "eco" | "processes" | "process" | "micro" | "elements" | "calc" | "tensile" | "hardness" | "fatigue" | "creep" | "images" | "synth" | "ebsd" | "ebsdgrains" | "polefig" | "dic" | "bygrain" | "pourbaix" | "galvanic" | "kinetics" | "xrdpatterns" | "xrdpeaks" | "xrdphases" | "xrdid";
+export type View = "setup" | "browse" | "datasheet" | "charts" | "stages" | "results" | "compare" | "index" | "report" | "data" | "sources" | "eco" | "processes" | "process" | "micro" | "elements" | "calc" | "tensile" | "hardness" | "fatigue" | "creep" | "images" | "synth" | "ebsd" | "ebsdgrains" | "polefig" | "dic" | "bygrain" | "pourbaix" | "galvanic" | "kinetics" | "xrdpatterns" | "xrdpeaks" | "xrdphases" | "xrdid" | "steel" | "temper";
 export const [view, setView] = createSignal<View>("charts");
 export const [backstage, setBackstage] = createSignal<string | null>("home");
 export const [tab, setTab] = createSignal("home");

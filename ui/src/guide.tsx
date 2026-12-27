@@ -65,6 +65,7 @@ export const status = (): string[] => {
     case "ebsd": { const e = kept("ebsd")?.info; return [e ? `Map: ${e.name}, ${e.w} × ${e.h} points` : "No map open"]; }
     case "dic": { const d = kept("dic")?.info; return [d ? `Field: ${d.name}, ${d.w} × ${d.h} points` : "No field open", ...(d && kept("ebsd") ? ["an EBSD map to link"] : [])]; }
     case "corrosion": return ["E–pH diagrams, galvanic couples and kinetics"];
+    case "heat": { const h = (o.project.ui as any)?.heat; return h?.wt?.C ? [h.name ? `Steel: ${h.name}` : "A steel of your own", `${h.wt.C} % C`] : ["No steel yet"]; }
   }
 };
 
