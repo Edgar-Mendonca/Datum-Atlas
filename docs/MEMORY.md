@@ -712,9 +712,14 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 - Released 0.3.30. PLAN-0.8 is done.
 - CI went red after the release: Rust 1.101 (2026-12-22) added clippy lints (`unnecessary_lazy_evaluations` on `bool::then`, a char OR pattern as a range) in cif.rs, corrosion.rs, image.rs, xrd.rs. Fixed with `cargo clippy --fix`; the values are float maths, so computing them eagerly is safe. Keep the local toolchain current (`rustup update stable`) before the pre-push checks.
 
+### 2026-12-27: Session 24 (plan for heat treatment)
+
+- Fixed CI after Rust 1.101 (see Session 23).
+- Wrote [PLAN-0.9.md](PLAN-0.9.md): heat treatment and phase diagrams as one module of four steps (Steel, Tempering, Welding, Phase diagrams), from published formulas and assessments, never a standard's text; proposed four releases 0.3.31–0.3.34 (steels, welding, phase diagrams 1 and 2) and a Rust solver for binary diagrams; six questions. Nothing built yet.
+
 ## 5. Known limits and next steps
 
-**Next:** 0.3.31: heat treatment and phase diagrams (hardenability, tempering, welding preheat; binary phase diagrams with the lever rule from published assessments). Write its plan with questions first.
+**Next:** answers to the questions in PLAN-0.9 §7, then 0.3.31 Heat treatment 1 (steels).
 
 **Not yet checked on a real Windows PC:** printing/Save as PDF in WebView2, PNG export fonts (SVG drawn as an image may fall back from IBM Plex), the user database path, the updater install.
 
