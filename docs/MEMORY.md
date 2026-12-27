@@ -710,6 +710,7 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 - Measured every page at 1366×768 and 1280×720 first: nothing scrolled sideways and no name was cut (the Browse table and the structure drawings spill only inside their own scrolling or clipped boxes). The UI test now keeps it that way.
 - Guide: A laptop screen and the keyboard, with `img/ribbonmin.png`.
 - Released 0.3.30. PLAN-0.8 is done.
+- CI went red after the release: Rust 1.101 (2026-12-22) added clippy lints (`unnecessary_lazy_evaluations` on `bool::then`, a char OR pattern as a range) in cif.rs, corrosion.rs, image.rs, xrd.rs. Fixed with `cargo clippy --fix`; the values are float maths, so computing them eagerly is safe. Keep the local toolchain current (`rustup update stable`) before the pre-push checks.
 
 ## 5. Known limits and next steps
 

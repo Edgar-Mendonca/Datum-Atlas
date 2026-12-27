@@ -217,7 +217,7 @@ pub fn kinetics_page(q: &KinAsk) -> serde_json::Value {
 }
 
 pub fn rate_mm_y(w: f64, area: f64, rho: f64, hours: f64) -> Option<f64> {
-    (w >= 0.0 && area > 0.0 && rho > 0.0 && hours > 0.0).then(|| 87_600.0 * w / (rho * area * hours))
+    (w >= 0.0 && area > 0.0 && rho > 0.0 && hours > 0.0).then_some(87_600.0 * w / (rho * area * hours))
 }
 
 #[cfg(test)]

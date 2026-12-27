@@ -110,7 +110,7 @@ pub fn symop(s: &str) -> Result<([[f64; 3]; 3], [f64; 3]), String> {
         for c in p.chars() {
             match c {
                 '+' | '-' => { flush(&mut num, sign, &mut t[k]).map_err(|e| format!("{e} in “{s}”"))?; sign = if c == '-' { -1.0 } else { 1.0 } }
-                'x' | 'y' | 'z' => {
+                'x'..='z' => {
                     let f = if num.is_empty() { 1.0 } else { num.parse::<f64>().map_err(|_| format!("Not a symmetry operation: “{s}”."))? };
                     num.clear();
                     r[k][(c as u8 - b'x') as usize] += sign * f; sign = 1.0;

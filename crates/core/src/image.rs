@@ -206,7 +206,7 @@ pub fn analyse(q: &Ask) -> Result<Answer, String> {
     let k = d.len();
     let mean = (k > 0).then(|| d.iter().sum::<f64>() / k as f64);
     let avg = |f: &dyn Fn(&Particle) -> f64| (k > 0).then(|| use_.iter().map(|p| f(p)).sum::<f64>() / k as f64);
-    let stats = Stats { count: k, density: (q.scale > 0.0).then(|| k as f64 / (n_roi as f64 * q.scale * q.scale * 1e-6)),
+    let stats = Stats { count: k, density: (q.scale > 0.0).then_some(k as f64 / (n_roi as f64 * q.scale * q.scale * 1e-6)),
         mean, sd: mean.filter(|_| k > 1).map(|m| (d.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (k - 1) as f64).sqrt()),
         d10: pct(&d, 0.1), d50: pct(&d, 0.5), d90: pct(&d, 0.9), aspect: avg(&|p| p.aspect), circ: avg(&|p| p.circ), mean_area: avg(&|p| p.area) };
     let bins = match (d.first(), d.last()) {
@@ -218,7 +218,7 @@ pub fn analyse(q: &Ask) -> Result<Answer, String> {
     if q.scale <= 0.0 { notes.push("Not calibrated: sizes are in pixels. Set the scale from the scale bar for µm.".into()) }
     if on as f64 > 0.6 * n_roi as f64 { notes.push("The phase covers most of the region: check that the right phase (dark or bright) is chosen.".into()) }
     if parts.len() > 20_000 { notes.push("Very many particles: the threshold may be catching noise; smooth or raise the smallest size.".into()) }
-    let mm2 = |n: f64| (q.scale > 0.0).then(|| n / (n_roi as f64 * q.scale * q.scale * 1e-6));
+    let mm2 = |n: f64| (q.scale > 0.0).then_some(n / (n_roi as f64 * q.scale * q.scale * 1e-6));
     let grains = (q.mode == "grains").then(|| {
         // Intercepts: each run of boundary pixels a test line crosses counts once.
         let nl = q.lines.clamp(1, 50);
@@ -232,7 +232,7 @@ pub fn analyse(q: &Ask) -> Result<Answer, String> {
             segs.push([x0 as f64, y as f64, x1 as f64, y as f64]);
             segs.push([x as f64, y0 as f64, x as f64, y1 as f64]);
         }
-        let li = (cut > 0).then(|| len / cut as f64);
+        let li = (cut > 0).then_some(len / cut as f64);
         // Planimetric: grains are 4-connected regions of the rest; those on the edge count half (Jeffries).
         let mut lab = vec![false; w * h];
         let (mut inside_n, mut edge_n, mut areas) = (0usize, 0usize, vec![]);
@@ -257,12 +257,12 @@ pub fn analyse(q: &Ask) -> Result<Answer, String> {
         let na = mm2(neq);
         let me = (!areas.is_empty()).then(|| areas.iter().map(|a| 2.0 * (a / std::f64::consts::PI).sqrt()).sum::<f64>() / areas.len() as f64);
         Grains { intercepts: cut, length: len, mean_intercept: li, g_intercept: li.filter(|_| q.scale > 0.0).map(|l| -2.0 * std::f64::consts::LOG2_10 * (l / 1000.0).log10() - 3.288),
-            inside: inside_n, on_edge: edge_n, per_mm2: na, mean_area: (neq > 0.0).then(|| n_roi as f64 * sc * sc / neq), g_area: na.filter(|n| *n > 0.0).map(|n| std::f64::consts::LOG2_10 * n.log10() - 2.954), mean_ecd: me, segs }
+            inside: inside_n, on_edge: edge_n, per_mm2: na, mean_area: (neq > 0.0).then_some(n_roi as f64 * sc * sc / neq), g_area: na.filter(|n| *n > 0.0).map(|n| std::f64::consts::LOG2_10 * n.log10() - 2.954), mean_ecd: me, segs }
     });
     let nodularity = (q.mode == "nodularity").then(|| {
         let (nod, oth): (Vec<&&Particle>, Vec<&&Particle>) = use_.iter().partition(|p| p.circ >= q.round);
         let (an, at) = (nod.iter().map(|p| p.area).sum::<f64>(), use_.iter().map(|p| p.area).sum::<f64>());
-        Nodularity { by_area: (at > 0.0).then(|| an / at * 100.0), by_count: (k > 0).then(|| nod.len() as f64 / k as f64 * 100.0), nodules: nod.len(), others: oth.len(), nodules_per_mm2: mm2(nod.len() as f64) }
+        Nodularity { by_area: (at > 0.0).then_some(an / at * 100.0), by_count: (k > 0).then_some(nod.len() as f64 / k as f64 * 100.0), nodules: nod.len(), others: oth.len(), nodules_per_mm2: mm2(nod.len() as f64) }
     });
     let coating = (q.mode == "coating").then(|| {
         let t: Vec<f64> = (x0..x1).map(|x| (y0..y1).filter(|&y| phase(g[y * w + x])).count() as f64 * sc).collect();

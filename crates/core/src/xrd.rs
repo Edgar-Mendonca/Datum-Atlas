@@ -306,7 +306,7 @@ pub fn williamson_hall(peaks: &[Peak], lambda: f64, k: f64, inst: f64) -> Option
     let my = sy / n;
     let sst = pts.iter().map(|q| (q[1] - my).powi(2)).sum::<f64>();
     let r2 = if sst > 0.0 { 1.0 - pts.iter().map(|q| (q[1] - a - b * q[0]).powi(2)).sum::<f64>() / sst } else { 1.0 };
-    Some(Wh { size_nm: (a > 0.0).then(|| k * lambda / a / 10.0), strain: b, r2, points: pts, line: [a, b] })
+    Some(Wh { size_nm: (a > 0.0).then_some(k * lambda / a / 10.0), strain: b, r2, points: pts, line: [a, b] })
 }
 
 // ---------- the patterns kept in the project ----------
