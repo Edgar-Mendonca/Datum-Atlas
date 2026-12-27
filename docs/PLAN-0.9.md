@@ -1,6 +1,6 @@
 # PLAN-0.9: Heat treatment and phase diagrams
 
-Written 2026-12-27, before any work. Brainstorm → method and data → stages → questions (FAMILY §10). Nothing here is built until the questions are answered.
+Written 2026-12-27, before any work. **Answered the same day (§8); 0.3.31 is being built.** Brainstorm → method and data → stages → questions (FAMILY §10). Nothing here is built until the questions are answered.
 
 ## 1. Why
 
@@ -107,3 +107,12 @@ CCT and TTT diagrams (A6) are a separate 0.3.35 if wanted. The 0.4.x research se
 4. **Steel compositions:** add nominal compositions to the library's 39 ferrous materials (from public sources, with gaps where none exist), or only typed compositions for now?
 5. **Steels only for now**, with aluminium ageing and carburising later (recommended), or something else first?
 6. **CCT and TTT diagrams (A6):** wanted as 0.3.35, or later?
+
+## 8. Answers (2026-12-27)
+
+1. **Four releases**, as in §5.
+2. **Rust and Python together.** The steel, tempering and welding formulas are plain equations: Rust, in `crates/core`. The phase diagrams use the bundled Python with an open, permissively licensed thermodynamics library, because "Python bundles are much quicker at doing all this rather than us building everything from scratch". Each system's Gibbs-energy parameters are still typed by us from its published assessment, with the reference; the library only solves. The installer grows; accepted.
+3. **The eight systems**, plus "whatever is possible": more systems are added where a published assessment can be typed and checked against its invariant points (candidates: Cu–Sn, Al–Zn, Fe–Cr, Fe–Ni, Ni–Al, Ti–Al, Mg–Al, Al–Li).
+4. **Typical compositions** for the library's 39 steels and cast irons, from free-to-read sources, with ranges, and gaps where nothing public exists.
+5. **Steels only for now**; aluminium ageing and carburising later.
+6. **CCT and TTT diagrams later**, after 0.3.34.

@@ -189,6 +189,7 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 | 2026-11-11 | Every Datum app's README ends with the Datum family section and table of apps (the user's) | Show the whole family from every app. |
 | 2026-11-02 | The whole repository is public text: docs, plans, MEMORY and code comments never name commercial products or say Atlas copies, combines, replaces or targets one; file-format names only where they name a file Atlas reads or writes. Kept on purpose: the blocklist in `db.rs` (`BARRED`) and its test, which make the build refuse those sites as sources | Hub FAMILY §13; the blocklist enforces the open-sources rule. |
 | 2026-12-13 | A clearer window before more features (PLAN-0.8): 0.3.26 Home, 0.3.27 find your way, 0.3.28 icons, 0.3.29 guidance, 0.3.30 access; Heat treatment moves to 0.3.31 (the user: "UI first, go with your recommendations") | The other family apps moved ahead on the home page, workflow steps, icons and access; new modules should be built in the new shape. |
+| 2026-12-27 | Heat treatment as one module in four releases (PLAN-0.9 §8): 0.3.31 steels and tempering, 0.3.32 welding, 0.3.33–0.3.34 phase diagrams with the bundled Python and an open thermodynamics library (parameters typed by us from published assessments); typical compositions for the 39 ferrous materials; CCT/TTT later | The user's answers: "Python bundles are much quicker at doing all this rather than us building everything from scratch". |
 | 2026-12-13 | "Grading" means a graded look: the main action strong (filled), the others lighter (outlined, then a link); steps green when done, faded when waiting. Not colour gradients. | The user, after a picture of both. |
 
 ---
@@ -235,7 +236,10 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 | **0.3.28** | Icons (PLAN-0.8 3/5) | `ui/index.html` sprite: Plan's two-tone symbols for the 84 shared names (blue accents turned Violet), Atlas's own with `--ic-*` fills, 26 new (module and page icons); `--ic-*` in `styles.css` (light, dark, white on the File bar); every module and page icon distinct (`modules.ts`) | ✅ |
 | **0.3.29** | Guidance (PLAN-0.8 4/5) | `ui/src/guide.tsx`: `GuideCard` above the page (a waiting page's card with Go to, from `step()` and `needs()` in `side.tsx`; else the module's hint with the page's first two `ACTS`, closed with × or for good in localStorage), `status()` words in the status bar, `gettingStarted(module)` with `DOES` (one line per page, `modules.ts`); Help › Show Hints Again; `.content` is a column | ✅ |
 | **0.3.30** | Access (PLAN-0.8 5/5) | `ribbon.tsx`: `ribbonMin` (localStorage "ribbon-min"), peek over the page, ⌃ `.ribmin`, double-click a tab; `KEYS`/`tipOf` put shortcuts in tooltips; `aria-label` on every `B`, `role="group"` per `G`, `low` groups fold first in `fitRibbon`. `main.tsx`: Ctrl+F1, F6/Shift+F6 `region()` over tabs, ribbon, sidebar, page. `side.tsx`: aria names, `aria-current` on the open page. `:focus-visible` outlines. UI test: every page at 1366×768 and 1280×720 | ✅ |
-| 0.3.31 | Heat treatment and phase diagrams | Hardenability, tempering, welding preheat; binary phase diagrams with the lever rule from published thermodynamic assessments. |🔜 |
+| 0.3.31 | Heat treatment 1: steels | The Heat treatment module: a steel's composition (typed, or from the library's steels and cast irons, which get typical compositions), Ac1, Ac3, Ms, Bs, hardenability (ideal critical diameter), a Jominy curve, as-quenched hardness; tempering parameter and tempered hardness. |🔜 |
+| 0.3.32 | Heat treatment 2: welding | Carbon equivalents, preheat, cooling time t8/5, HAZ hardness; your own tempering data fitted. | ⬜ |
+| 0.3.33 | Phase diagrams 1 | Binary diagrams from published assessments, solved in the bundled Python; the lever rule; Cu–Ni, Pb–Sn, Al–Si, Ag–Cu. | ⬜ |
+| 0.3.34 | Phase diagrams 2 | Fe–C, Al–Cu, Cu–Zn, Al–Mg and more where possible; cooling an alloy (equilibrium and Scheil); the steel on Fe–C. | ⬜ |
 | 0.4.0 | Research depth 1: DIC and EBSD together | Point-pair alignment of DIC onto EBSD, DIC masks and finite strain, a tensor toolkit. | ⬜ |
 | 0.4.1 | Research depth 2: active slip systems | A grain inspector, slip bands matched to traces, the relative displacement ratio. | ⬜ |
 | 0.4.2 | Research depth 3: slip bands and strain steps | Slip bands found automatically; several DIC strain steps in one experiment. | ⬜ |
@@ -719,7 +723,7 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 
 ## 5. Known limits and next steps
 
-**Next:** answers to the questions in PLAN-0.9 §7, then 0.3.31 Heat treatment 1 (steels).
+**Next:** 0.3.31 Heat treatment 1: steels (PLAN-0.9).
 
 **Not yet checked on a real Windows PC:** printing/Save as PDF in WebView2, PNG export fonts (SVG drawn as an image may fall back from IBM Plex), the user database path, the updater install.
 

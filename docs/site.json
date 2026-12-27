@@ -60,10 +60,34 @@
   "roadmap": [
     {
       "v": "0.3.31",
-      "title": "Heat treatment and phase diagrams",
+      "title": "Heat treatment 1: steels",
       "when": "Next",
       "items": [
-        "Hardenability, tempering, welding preheat; binary phase diagrams with the lever rule from published thermodynamic assessments."
+        "A steel's transformation temperatures, hardenability and Jominy curve from its composition; tempering."
+      ]
+    },
+    {
+      "v": "0.3.32",
+      "title": "Heat treatment 2: welding",
+      "when": "Soon",
+      "items": [
+        "Carbon equivalents, preheat, weld cooling time and heat-affected zone hardness."
+      ]
+    },
+    {
+      "v": "0.3.33",
+      "title": "Phase diagrams 1",
+      "when": "Soon",
+      "items": [
+        "Binary phase diagrams from published thermodynamic assessments, with the lever rule."
+      ]
+    },
+    {
+      "v": "0.3.34",
+      "title": "Phase diagrams 2",
+      "when": "Soon",
+      "items": [
+        "Iron–carbon and more systems; cooling an alloy; a steel on its diagram."
       ]
     },
     {
