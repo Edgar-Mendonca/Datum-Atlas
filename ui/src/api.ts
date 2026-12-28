@@ -59,7 +59,7 @@ export interface Row { id: string; name: string; family: string; pass: boolean; 
 export interface Results { total: number; pass: number; stages: { kind: string; name: string; chart: number; pass: number }[]; rows: Row[]; indexName: string; rankChart: number; rankLine: number; lines: { chart: number; k: number; name: string; value: number }[] }
 /** Compare: per property each material's typical value, which is highest and lowest, and the radar positions (0–1 across the database). */
 export interface Compare { ids: string[]; rows: { key: string; vals: (number | null)[]; hi: number | null; lo: number | null; spread: number | null }[]; radar: { keys: string[]; vals: (number | null)[][] } }
-export interface Out { project: Project; path: string | null; dirty: boolean; undo: boolean; redo: boolean; rev: number; charts: ChartOut[]; results: Results; compare: Compare; eco: Audit; process: ProcOut; tensile: import("./testing").TensileOut; lab: import("./lab").LabOut; dbRev: number }
+export interface Out { project: Project; path: string | null; dirty: boolean; undo: boolean; redo: boolean; rev: number; charts: ChartOut[]; results: Results; compare: Compare; eco: Audit; process: ProcOut; tensile: import("./testing").TensileOut; lab: import("./lab").LabOut; dbRev: number; /** What was mended or noticed when the project was opened. */ repairs?: string[]; /** New for every project made or opened. */ opened?: number }
 /** Colours of the materials compared (and their radar outlines). */
 export const CMP_COLORS = ["#6C4AB6", "#E69F00", "#009E73", "#D55E00", "#0072B2", "#CC79A7"];
 export interface Goal {

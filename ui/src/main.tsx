@@ -1,6 +1,6 @@
 // Datum Atlas window: layout, sidebar, status bar, keyboard shortcuts, startup and recovery.
 import { render } from "solid-js/web";
-import { For, Show, Switch, Match, onMount } from "solid-js";
+import { For, Show, Switch, Match, onMount, createEffect } from "solid-js";
 import "@fontsource/ibm-plex-sans/latin-400.css";
 import "@fontsource/ibm-plex-sans/latin-500.css";
 import "@fontsource/ibm-plex-sans/latin-600.css";
@@ -111,6 +111,9 @@ const App = () => {
       listen("close-requested", () => D.confirmClose(() => invoke("quit")));
     } catch (e) { toast(String(e)); }
   });
+  // Notes from opening a project, shown once for each project opened.
+  let shown: number | undefined;
+  createEffect(() => { const o = out(); if (o?.repairs?.length && o.opened !== shown) { shown = o.opened; D.repairs(o.repairs); } });
   const keys = (e: KeyboardEvent) => {
     const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
     if (dialogs().length) return;

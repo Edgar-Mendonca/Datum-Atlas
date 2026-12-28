@@ -83,6 +83,9 @@ pub struct Source {
 }
 
 /// A database file: the built-in data (`data/*.json`) or a user's `.datdb`.
+/// The origin of a material taken from a project's kept copy.
+pub const KEPT: &str = "Kept in this project";
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Database {
@@ -90,6 +93,9 @@ pub struct Database {
     pub name: String,
     pub sources: Vec<Source>,
     pub materials: Vec<Material>,
+}
+impl Database {
+    pub fn is_empty(&self) -> bool { self.materials.is_empty() && self.sources.is_empty() }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -206,6 +212,10 @@ pub struct Project {
     pub lab: crate::lab::Lab,
     /// Research work kept with the project: the micrograph, the EBSD map and the DIC field, with their settings.
     pub research: crate::research::Research,
+    /// Materials from other databases (.datdb) that the project uses, as they were when it was saved,
+    /// with their sources: the project opens with the same data when that database is closed or changed.
+    #[serde(skip_serializing_if = "Database::is_empty")]
+    pub kept: Database,
 }
 
 /// A property of your own: a formula of other properties (`[E]^0.5/[rho]`), saved with the
@@ -231,7 +241,7 @@ pub fn pname(k: &str) -> String {
 
 impl Default for Project {
     fn default() -> Self {
-        Self { format: FORMAT, name: "Selection1".into(), notes: String::new(), charts: vec![], stages: Stages::default(), next_id: 1, ui: serde_json::json!({}), formulas: vec![], compare: vec![], radar: vec![], eco: crate::eco::Eco::default(), process: crate::process::ProcSel::default(), tensile: crate::tensile::Tensile::default(), lab: crate::lab::Lab::default(), research: Default::default() }
+        Self { format: FORMAT, name: "Selection1".into(), notes: String::new(), charts: vec![], stages: Stages::default(), next_id: 1, ui: serde_json::json!({}), formulas: vec![], compare: vec![], radar: vec![], eco: crate::eco::Eco::default(), process: crate::process::ProcSel::default(), tensile: crate::tensile::Tensile::default(), lab: crate::lab::Lab::default(), research: Default::default(), kept: Database::default() }
     }
 }
 
@@ -367,7 +377,11 @@ impl Project {
         self.charts.push(c);
         id
     }
-    pub fn normalize(&mut self) {
+    /// Mends a damaged or hand-edited project, and says what it changed (audit A17).
+    pub fn normalize(&mut self) -> Vec<String> {
+        let mut said = vec![];
+        let (nf, nl, nw, ns): (usize, usize, usize, usize) = (self.formulas.len(), self.stages.limits.len(), self.stages.weights.len(), self.charts.iter().map(|c| c.sels.len() + usize::from(c.select.is_some())).sum());
+        let (eco0, proc0) = (self.eco.clone(), self.process.clone());
         let top = self.charts.iter().map(|c| c.id).max().unwrap_or(0);
         self.next_id = self.next_id.max(top + 1);
         // Formulas that do not parse (a damaged or hand-edited file) are left out, in order, so a
@@ -381,9 +395,10 @@ impl Project {
         let mine: Vec<String> = self.formulas.iter().map(Formula::key).collect();
         let known = |k: &str| prop(k).is_some() || mine.iter().any(|f| f == k);
         self.stages.limits.retain(|l| known(&l.prop));
+        let mut axes = 0;
         for c in &mut self.charts {
-            if !known(&c.x) { c.x = "rho".into(); }
-            if !known(&c.y) { c.y = "E".into(); }
+            if !known(&c.x) { c.x = "rho".into(); axes += 1 }
+            if !known(&c.y) { c.y = "E".into(); axes += 1 }
             c.guides.retain(|s| s.is_finite());
             if let Some(s) = c.select.take() { if c.sels.is_empty() { c.sels.push(s) } }
             if !["classic", "publication", "mono"].contains(&c.style.as_str()) { c.style = "classic".into(); }
@@ -393,17 +408,70 @@ impl Project {
         self.stages.weights.retain(|w| known(&w.prop) && w.w.is_finite() && w.w > 0.0);
         self.eco.normalize();
         self.process.normalize();
+        let lost = |n0: usize, n: usize, what: &str| (n0 > n).then(|| format!("{} {what} could not be read and {} left out.", n0 - n, if n0 - n == 1 { "was" } else { "were" }));
+        said.extend(lost(nf, self.formulas.len(), "formula properties"));
+        said.extend(lost(nl, self.stages.limits.len(), "limits"));
+        said.extend(lost(nw, self.stages.weights.len(), "ranking weights"));
+        said.extend(lost(ns, self.charts.iter().map(|c| c.sels.len()).sum(), "chart selections"));
+        if axes > 0 { said.push(format!("{axes} chart axes named a property that does not exist and were set back to density or Young's modulus.")) }
+        if self.eco != eco0 { said.push("Some eco audit values were out of range or unknown and were set back to defaults.".into()) }
+        if self.process != proc0 { said.push("Some process selection values were out of range or unknown and were set back to defaults.".into()) }
+        said
+    }
+    /// The material ids the project refers to: Compare, the eco audit's parts, the process material.
+    pub fn material_refs(&mut self) -> Vec<&mut String> {
+        let mut out: Vec<&mut String> = self.compare.iter_mut().collect();
+        for o in &mut self.eco.options { out.extend(o.parts.iter_mut().map(|p| &mut p.material)); }
+        out.push(&mut self.process.material);
+        out
+    }
+    /// Keeps a copy of every material from another database that the project uses (and its sources),
+    /// so it opens with the same data later (audit A06). Called before saving.
+    pub fn keep_used(&mut self, db: &crate::db::Db) {
+        let ids: Vec<String> = self.material_refs().into_iter().map(|s| s.clone()).filter(|s| crate::db::is_other(s)).collect();
+        let mut kept = Database { format: self.kept.format, name: "Kept in this project".into(), ..Default::default() };
+        for id in ids {
+            if kept.materials.iter().any(|m| m.id == id) { continue }
+            let m = db.get(&id).cloned().or_else(|| self.kept.materials.iter().find(|m| m.id == id).cloned());
+            if let Some(m) = m {
+                for v in m.props.values() { if !kept.sources.iter().any(|s| s.id == v.src()) { if let Some(s) = db.sources.iter().chain(&self.kept.sources).find(|s| s.id == v.src()) { kept.sources.push(s.clone()) } } }
+                kept.materials.push(m);
+            }
+        }
+        self.kept = kept;
+    }
+    /// Opening: references made before 0.3.34 named another database by its place in the list
+    /// ("d1:", "d2:"); they are moved to that database's stable tag, and said so.
+    pub fn migrate_refs(&mut self, db: &crate::db::Db) -> Vec<String> {
+        let mut moved = 0;
+        for r in self.material_refs() {
+            let Some((p, rest)) = r.split_once(':') else { continue };
+            let Some(n) = p.strip_prefix('d').and_then(|n| n.parse::<usize>().ok()).filter(|n| *n >= 1 && p.len() < 4) else { continue };
+            if let Some(tag) = db.others.get(n - 1) { *r = format!("{tag}{rest}"); moved += 1 }
+        }
+        if moved > 0 { vec![format!("{moved} references to opened databases were made by their place in the list (before 0.3.34) and now use each database's own tag: check that they point at the materials you meant.")] } else { vec![] }
+    }
+    /// Notes on the kept materials against the databases open now (without the kept copies): a database
+    /// not open (the copy is used), or a material changed since the project was saved (the database is used).
+    pub fn kept_notes(&self, db: &crate::db::Db) -> Vec<String> {
+        self.kept.materials.iter().filter_map(|k| match db.get(&k.id) {
+            None => Some(format!("{}: its database is not open, so the copy kept in this project is used.", k.name)),
+            Some(now) if now.props != k.props => Some(format!("{} has changed in its database since this project was saved; the database as it is now is used.", k.name)),
+            _ => None,
+        }).collect()
     }
     /// The project without the packed research data, for the window.
     pub fn lite(&self) -> Self { Self { research: self.research.lite(), ..self.clone() } }
-    pub fn from_json(text: &str) -> Result<Self, String> {
+    pub fn from_json(text: &str) -> Result<Self, String> { Self::from_json_report(text).map(|x| x.0) }
+    /// The project, and what was mended on reading it.
+    pub fn from_json_report(text: &str) -> Result<(Self, Vec<String>), String> {
         let mut p: Project = serde_json::from_str(text).map_err(|e| e.to_string())?;
         if p.format > FORMAT {
             return Err("it was saved by a newer Datum Atlas; update the app to open it".into());
         }
         p.format = FORMAT;
-        p.normalize();
-        Ok(p)
+        let said = p.normalize();
+        Ok((p, said))
     }
 }
 

@@ -110,6 +110,14 @@ export const assistant = () => openDialog(() => {
   );
 });
 
+/** What was mended or noticed when a project opened (a damaged file, old references, kept materials). */
+export const repairs = (rs: string[]) => openDialog(() => (
+  <Dialog title="Opened with notes">
+    <p>The project is open. Please check:</p>
+    <ul class="repairs">{rs.map(r => <li>{r}</li>)}</ul>
+  </Dialog>
+));
+
 export const shortcuts = () => openDialog(() => (
   <Dialog title="Keyboard Shortcuts">
     <table class="keys"><tbody><For each={[["Wheel", "Zoom the chart around the mouse"], ["Drag", "Pan the chart (Pan tool), move the selection line by its handle"], ["Click / double-click", "Show a material beside the chart / open its datasheet"],

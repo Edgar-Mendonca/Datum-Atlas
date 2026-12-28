@@ -36,6 +36,18 @@ pub struct Db {
     pub user_count: usize,
     /// The project's own formula properties, worked out into every material (see `with_formulas`).
     pub formulas: Vec<Formula>,
+    /// The prefixes of the other databases, in the order they were opened ("d1a2b3c4d:").
+    pub others: Vec<String>,
+}
+
+/// Is this the id of a material from another database ("d" + tag + ":")?
+pub fn is_other(id: &str) -> bool { id.split_once(':').is_some_and(|(p, _)| p.len() > 1 && p.starts_with('d') && p[1..].chars().all(|c| c.is_ascii_alphanumeric())) }
+
+/// A stable tag for an opened database, from its name and its materials' ids: the same file gets the
+/// same material ids whatever the order it is opened in (audit A06).
+pub fn tag(d: &Database) -> String {
+    let text = std::iter::once(d.name.as_str()).chain(d.materials.iter().map(|m| m.id.as_str())).collect::<Vec<_>>().join("\n");
+    format!("{:08x}", text.bytes().fold(0x811c9dc5u32, |h, b| (h ^ b as u32).wrapping_mul(0x01000193)))
 }
 
 /// What a chart or a limit needs to know about a property: its name, symbol, unit and scale.
@@ -43,7 +55,7 @@ pub struct Info { pub name: String, pub sym: String, pub unit: String, pub log: 
 
 impl Db {
     pub fn new(builtin: Database, user: Option<&Database>) -> Self {
-        let mut d = Db { materials: builtin.materials, sources: builtin.sources, user_count: 0, formulas: vec![] };
+        let mut d = Db { materials: builtin.materials, sources: builtin.sources, user_count: 0, formulas: vec![], others: vec![] };
         if let Some(u) = user {
             d.sources.extend(u.sources.iter().cloned());
             d.materials.extend(u.materials.iter().cloned().map(|mut m| { m.user = true; m }));
@@ -60,7 +72,10 @@ impl Db {
     /// so they never clash, and each material says which database it comes from.
     pub fn with_others(mut self, others: &[Database]) -> Self {
         for (k, d) in others.iter().enumerate() {
-            let p = format!("d{}:", k + 1);
+            let mut t = tag(d);
+            while self.others.iter().any(|o| *o == format!("d{t}:")) { t.push('b') }
+            let p = format!("d{t}:");
+            self.others.push(p.clone());
             self.sources.extend(d.sources.iter().map(|s| Source { id: format!("{p}{}", s.id), ..s.clone() }));
             self.materials.extend(d.materials.iter().map(|m| {
                 let mut m = Material { id: format!("{p}{}", m.id), origin: if d.name.trim().is_empty() { format!("Database {}", k + 1) } else { d.name.clone() }, user: false, ..m.clone() };
@@ -78,6 +93,17 @@ impl Db {
     pub fn info(&self, k: &str) -> Option<Info> {
         if let Some(p) = prop(k) { return Some(Info { name: p.name.into(), sym: p.sym.into(), unit: p.unit.into(), log: p.log }); }
         self.formulas.iter().find(|f| f.key() == k).map(|f| Info { name: f.name.clone(), sym: f.name.clone(), unit: f.unit.clone(), log: f.log })
+    }
+    /// The materials a project sees: these, then the copies it kept of materials whose database is not
+    /// open, then its formula properties.
+    pub fn for_project(&self, p: &Project) -> Db {
+        if p.kept.materials.iter().all(|m| self.get(&m.id).is_some()) { return self.with_formulas(&p.formulas) }
+        let mut d = self.clone();
+        for m in p.kept.materials.iter().filter(|m| self.get(&m.id).is_none()) {
+            d.materials.push(Material { origin: KEPT.into(), user: false, ..m.clone() });
+            for v in m.props.values() { if !d.sources.iter().any(|s| s.id == v.src()) { if let Some(s) = p.kept.sources.iter().find(|s| s.id == v.src()) { d.sources.push(s.clone()) } } }
+        }
+        d.with_formulas(&p.formulas)
     }
     /// This database with the project's formulas worked out into every material (in order, so a
     /// formula may use the ones before it). A formula that does not parse is left out.
@@ -206,7 +232,7 @@ impl Db {
     /// The same materials with only the values at `min` or above (the others become gaps).
     pub fn at_least(&self, min: u8) -> Db {
         let materials = self.materials.iter().map(|m| { let mut m2 = m.clone(); m2.props.retain(|k, _| self.level(m, k) >= min); m2 }).collect();
-        Db { materials, sources: self.sources.clone(), user_count: self.user_count, formulas: self.formulas.clone() }
+        Db { materials, sources: self.sources.clone(), user_count: self.user_count, formulas: self.formulas.clone(), others: self.others.clone() }
     }
 }
 

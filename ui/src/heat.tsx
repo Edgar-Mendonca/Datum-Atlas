@@ -17,13 +17,15 @@ export const ELS = ["C", "Mn", "Si", "Ni", "Cr", "Mo", "V", "Cu", "W", "Co", "Al
 const fx = (v: number | null | undefined, d = 0) => v == null || !Number.isFinite(v) ? "–" : v.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
 const kept = (): any => (out()?.project.ui as any)?.heat ?? {};
 let timer = 0;
-const keep = (v: any) => { clearTimeout(timer); timer = window.setTimeout(() => { if (JSON.stringify(kept()) !== JSON.stringify({ ...kept(), ...v })) act({ Ui: { key: "heat", value: { ...kept(), ...v } } }, true); }, 400); };
+/** Saves into the project the inputs were made in; a save waiting when another project opens is dropped (audit A18). */
+const keep = (v: any) => { clearTimeout(timer); const at = out()?.opened; timer = window.setTimeout(() => { if (out()?.opened !== at) return; if (JSON.stringify(kept()) !== JSON.stringify({ ...kept(), ...v })) act({ Ui: { key: "heat", value: { ...kept(), ...v } } }, true); }, 400); };
 /** Steels and cast irons in the library that have a composition: the middle of each range. */
 const withComp = () => db().materials.filter(m => m.comp && Object.keys(m.comp.wt).length);
 const middle = (wt: Record<string, [number, number]>) => Object.fromEntries(Object.entries(wt).map(([k, [lo, hi]]) => [k, +((lo + hi) / 2).toPrecision(3)]));
 const [steel, setSteel] = createSignal<{ name: string; from: string; wt: Record<string, number>; grain: number }>({ name: "", from: "", wt: {}, grain: 7 });
-let loaded = false;
-const load = () => { if (loaded || !out()) return; loaded = true; const k = kept(); if (k.wt) setSteel({ name: k.name ?? "", from: k.from ?? "", wt: k.wt, grain: k.grain ?? 7 }); };
+/** The steel is read again from each project as it opens: inputs never carry over to another project. */
+let loaded: number | undefined;
+const load = () => { const o = out(); if (!o || loaded === o.opened) return; loaded = o.opened; clearTimeout(timer); const k = kept(); setSteel({ name: k.name ?? "", from: k.from ?? "", wt: k.wt ?? {}, grain: k.grain ?? 7 }); };
 const set = (v: Partial<ReturnType<typeof steel>>) => { setSteel({ ...steel(), ...v }); keep({ ...steel() }); };
 const fromLibrary = (id: string) => { const m = db().materials.find(x => x.id === id); if (m?.comp) set({ name: m.name, from: m.id, wt: middle(m.comp.wt) }); };
 /** A source's short name for a result row: the first author and year. */
@@ -33,7 +35,7 @@ const EstRow = (p: { e: Est; d?: number }) => <tr title={`${p.e.formula}${p.e.no
   <td>{p.e.name}</td><td class="r">{p.e.value == null ? "–" : fx(p.e.value, p.d ?? 0)}</td><td class="muted">{p.e.unit}</td><td class="muted small">{cite(p.e.src)}</td></tr>;
 
 export const SteelPage = () => {
-  load();
+  createEffect(on(() => out()?.opened, load));
   const [res, setRes] = createSignal<SteelOut | null>(null), [err, setErr] = createSignal("");
   createEffect(on(steel, async s => {
     if (!(s.wt.C > 0)) { setRes(null); return; }
@@ -90,7 +92,7 @@ export const SteelPage = () => {
 };
 
 export const TemperPage = () => {
-  load();
+  createEffect(on(() => out()?.opened, load));
   const t0 = kept().temper ?? {};
   const [t, setT] = createSignal<{ tc: number; hours: number; c: number; tc2: number }>({ tc: t0.tc ?? 550, hours: t0.hours ?? 1, c: t0.c ?? 20, tc2: t0.tc2 ?? 600 });
   const [res, setRes] = createSignal<TemperOut | null>(null), [err, setErr] = createSignal("");

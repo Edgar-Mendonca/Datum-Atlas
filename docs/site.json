@@ -59,17 +59,9 @@
   ],
   "roadmap": [
     {
-      "v": "0.3.34",
-      "title": "Trust 4: project safety",
-      "when": "Next",
-      "items": [
-        "Stable database ids and the data a project used kept with it, a report of any repair, size limits on files, settings kept per project."
-      ]
-    },
-    {
       "v": "0.3.35",
       "title": "Heat treatment 1: steels",
-      "when": "Soon",
+      "when": "Next",
       "items": [
         "The verified parts: transformation temperatures, the tempering parameter, compositions; hardenability, Jominy and tempered hardness once their papers are read."
       ]

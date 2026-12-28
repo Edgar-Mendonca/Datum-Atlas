@@ -949,6 +949,17 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   check("a fracture you mark is used and said", (await p.textContent(".tres")).includes("fracture marked"));
   await p.fill(".tspec .tfrac >> nth=0", ""); await p.press(".tspec .tfrac >> nth=0", "Tab"); await p.waitForTimeout(600);
 
+  // 0.3.34 Trust 4: a damaged project opens with a note of what was mended.
+  await p.keyboard.press("Control+s"); await p.waitForTimeout(600);
+  const bridgeFile = path.join(require("os").tmpdir(), "datum-atlas-bridge.datlas");
+  const saved = JSON.parse(fs.readFileSync(bridgeFile, "utf8"));
+  saved.stages.limits.push({ prop: "no-such-property", min: 1 });
+  fs.writeFileSync(bridgeFile, JSON.stringify(saved));
+  await p.keyboard.press("Control+o"); await p.waitForTimeout(900);
+  const mended = await p.textContent(".dlg").catch(() => "");
+  check("a mended project says what was mended when it opens", mended.includes("Opened with notes") && mended.includes("limits"), mended.slice(0, 200));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+
   // 0.3.30 Access: the ribbon collapses (Ctrl+F1, double-click a tab, ⌃), shortcuts in tooltips, names for every
   // button, F6 between the regions, visible focus, the least-used groups fold first, every page fits a laptop screen.
   await goTo(p, "Charts"); await p.waitForTimeout(200);

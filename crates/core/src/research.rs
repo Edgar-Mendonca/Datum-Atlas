@@ -49,7 +49,8 @@ impl Item {
     pub fn image_px(&self) -> Result<(usize, usize, Vec<u8>), String> {
         let (h, mut p) = unpack(&self.data)?;
         let (w, ht) = (us(&h["w"]), us(&h["h"]));
-        let px = p.pop().filter(|p| p.len() == w * ht && w > 0).ok_or(DAMAGED)?;
+        let n = dims(w, ht, 200_000_000)?;
+        let px = p.pop().filter(|p| p.len() == n).ok_or(DAMAGED)?;
         Ok((w, ht, px))
     }
     pub fn ebsd(m: &Ebsd) -> Self {
@@ -60,10 +61,11 @@ impl Item {
     pub fn to_ebsd(&self) -> Result<Ebsd, String> {
         let (h, p) = unpack(&self.data)?;
         let (w, ht) = (us(&h["w"]), us(&h["h"]));
-        let n = w * ht;
+        let n = dims(w, ht, crate::ebsd::MAX_POINTS * 2)?;
         let [e, ph, q, c] = <[Vec<u8>; 4]>::try_from(p).map_err(|_| DAMAGED)?;
+        // Exact byte lengths: a part with bytes left over is damaged, not rounded down.
+        if e.len() != 12 * n || ph.len() != n || q.len() != 4 * n || c.len() != 4 * n { return Err(DAMAGED.into()); }
         let (e, q, c) = (to_f32(&e), to_f32(&q), to_f32(&c));
-        if n == 0 || e.len() != 3 * n || ph.len() != n || q.len() != n || c.len() != n { return Err(DAMAGED.into()); }
         Ok(Ebsd { name: st(&h["name"]), format: st(&h["format"]), w, h: ht, step: h["step"].as_f64().unwrap_or(1.0), ystep: h["ystep"].as_f64().or(h["step"].as_f64()).unwrap_or(1.0), x0: h["x0"].as_f64().unwrap_or(0.0), y0: h["y0"].as_f64().unwrap_or(0.0), euler: e.chunks(3).map(|k| [k[0], k[1], k[2]]).collect(), phase: ph, quality: q, conf: c,
             phases: serde_json::from_value(h["phases"].clone()).map_err(|_| DAMAGED)?, quality_name: st(&h["qn"]), conf_name: st(&h["cn"]), notes: serde_json::from_value(h["notes"].clone()).unwrap_or_default() })
     }
@@ -75,8 +77,9 @@ impl Item {
         let (h, p) = unpack(&self.data)?;
         let (w, ht) = (us(&h["w"]), us(&h["h"]));
         let [u, v] = <[Vec<u8>; 2]>::try_from(p).map_err(|_| DAMAGED)?;
+        let n = dims(w, ht, 20_000_000)?;
+        if u.len() != 8 * n || v.len() != 8 * n { return Err(DAMAGED.into()); }
         let (u, v) = (to_f64(&u), to_f64(&v));
-        if w * ht == 0 || u.len() != w * ht || v.len() != w * ht { return Err(DAMAGED.into()); }
         let g = |k: &str| h[k].as_f64().unwrap_or(f64::NAN);
         Ok(Dic { name: st(&h["name"]), w, h: ht, x0: g("x0"), y0: g("y0"), dx: g("dx"), dy: g("dy"), u, v, notes: serde_json::from_value(h["notes"].clone()).unwrap_or_default() })
     }
@@ -122,6 +125,10 @@ fn us(v: &Value) -> usize { v.as_u64().unwrap_or(0) as usize }
 fn st(v: &Value) -> String { v.as_str().unwrap_or("").to_string() }
 fn f32s(v: &[f32]) -> Vec<u8> { v.iter().flat_map(|x| x.to_le_bytes()).collect() }
 fn f64s(v: &[f64]) -> Vec<u8> { v.iter().flat_map(|x| x.to_le_bytes()).collect() }
+/// A grid's point count, checked: both sides above zero, no overflow, within `max` (audit A17).
+fn dims(w: usize, h: usize, max: usize) -> Result<usize, String> { w.checked_mul(h).filter(|n| *n > 0 && *n <= max).ok_or_else(|| DAMAGED.into()) }
+/// The largest research item unpacked from a project (an EBSD map at its limit is well under it).
+pub const MAX_UNPACKED: usize = 1 << 29;
 fn to_f32(b: &[u8]) -> Vec<f32> { b.as_chunks::<4>().0.iter().map(|c| f32::from_le_bytes(*c)).collect() }
 fn to_f64(b: &[u8]) -> Vec<f64> { b.as_chunks::<8>().0.iter().map(|c| f64::from_le_bytes(*c)).collect() }
 
@@ -136,7 +143,7 @@ pub fn pack(head: &Value, parts: &[Vec<u8>]) -> String {
 }
 
 pub fn unpack(s: &str) -> Result<(Value, Vec<Vec<u8>>), String> {
-    let raw = miniz_oxide::inflate::decompress_to_vec_with_limit(&b64_decode(s).map_err(|_| DAMAGED)?, 1 << 31).map_err(|_| DAMAGED)?;
+    let raw = miniz_oxide::inflate::decompress_to_vec_with_limit(&b64_decode(s).map_err(|_| DAMAGED)?, MAX_UNPACKED).map_err(|_| DAMAGED)?;
     let (mut parts, mut k) = (vec![], 0usize);
     while k < raw.len() {
         let n = raw.get(k..k + 8).map(|b| u64::from_le_bytes(b.try_into().unwrap_or([0; 8])) as usize).ok_or(DAMAGED)?;

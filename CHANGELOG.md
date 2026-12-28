@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.34 — 2026-12-28
+
+The last of four releases that fix what could mislead (PLAN-0.10): project safety.
+
+**Other databases**
+- **Stable ids.** The materials of an opened database (.datdb) were numbered by the order the databases were opened, so closing or reordering them could point a project at different data. Now each database's materials get ids from the database itself, the same whatever the order.
+- **Kept in the project.** A project that uses materials from another database (on Compare, in the eco audit or in process selection) keeps a copy of them, with their sources, each time it is saved. Opened later without that database, the copy is used; if the database has changed since, the database is used. Either way a note says so.
+- Projects saved before this release, which named a database by its place in the list, are moved to the new ids when opened, with a note to check them.
+
+**Opening a project**
+- **A note of what was mended.** A project file that was damaged or edited by hand opened silently mended. Now a note lists what could not be read and was left out or set back: formulas, limits, chart axes, ranking weights, chart selections, eco and process values.
+- **Size limits** on the research data kept in a project: grid sizes are checked before anything is made, the largest item unpacked is 512 MB (it was 2 GB), and stored arrays must have exactly the right length.
+- The Heat treatment inputs are kept per project, and a save waiting when another project opens is dropped (the module itself stays planned until 0.3.35).
+
+**Checked**
+- Engine tests: a database's material keeps its id and data whichever order it is opened in; a project keeps only other-database materials, with their sources; reopened without the database the copy is used and said, changed since and the database is used and said; old `d1:` references move to the tag; a mended project lists formulas, limits and chart axes, a sound one lists nothing; research data with an impossible grid or bytes left over is refused.
+- UI tests: a damaged project opens with the note of what was mended.
+
 ## 0.3.33 — 2026-12-28
 
 The third of four releases that fix what could mislead (PLAN-0.10): testing and diffraction.

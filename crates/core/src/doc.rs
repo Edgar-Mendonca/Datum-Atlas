@@ -47,13 +47,19 @@ pub struct Doc {
     pub p: Project,
     pub path: Option<PathBuf>,
     pub dirty: bool,
+    /// What was mended or noticed on opening (a damaged file, old references, kept materials).
+    pub repairs: Vec<String>,
+    /// A number new for every project made or opened (not for undo): the window keeps per-project
+    /// inputs by it, so they never leak into another project (audit A18).
+    pub serial: u64,
     undo: Vec<Project>,
     redo: Vec<Project>,
 }
 
 impl Doc {
     pub fn new(p: Project) -> Self {
-        Self { p, path: None, dirty: false, undo: vec![], redo: vec![] }
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        Self { p, path: None, dirty: false, repairs: vec![], serial: NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed), undo: vec![], redo: vec![] }
     }
     pub fn can_undo(&self) -> bool { !self.undo.is_empty() }
     pub fn can_redo(&self) -> bool { !self.redo.is_empty() }
@@ -89,10 +95,17 @@ impl Doc {
     }
     pub fn open(path: &Path) -> Result<Self, String> {
         let text = std::fs::read_to_string(path).map_err(|e| format!("Could not open {}: {e}", path.display()))?;
-        let p = Project::from_json(&text).map_err(|e| format!("This is not a Datum Atlas project ({e})."))?;
+        let (p, said) = Project::from_json_report(&text).map_err(|e| format!("This is not a Datum Atlas project ({e})."))?;
         let mut d = Self::new(p);
         d.path = Some(path.into());
+        d.repairs = said;
         Ok(d)
+    }
+    /// After opening: references by list place moved to stable tags, and notes on kept materials.
+    pub fn settle(&mut self, db: &crate::db::Db) {
+        let moved = self.p.migrate_refs(db);
+        self.repairs.extend(moved);
+        self.repairs.extend(self.p.kept_notes(db));
     }
     pub fn save(&mut self, path: &Path) -> Result<(), String> {
         write_atomic(path, self.json().as_bytes())?;

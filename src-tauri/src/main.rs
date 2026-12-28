@@ -101,16 +101,20 @@ struct Out {
     tensile: datum_atlas_core::tensile::Out,
     lab: datum_atlas_core::lab::Out,
     db_rev: u64,
+    /// What was mended or noticed when the project was opened.
+    repairs: Vec<String>,
+    /// Which project this is (new for every project made or opened).
+    opened: u64,
 }
 
 fn out(a: &App) -> Value {
     let d = &a.doc;
     // The project's formula properties are worked out into every material first.
-    let db = a.db.with_formulas(&d.p.formulas);
+    let db = a.db.for_project(&d.p);
     let charts = d.p.charts.iter().map(|c| chart::build(&db, c)).collect();
     serde_json::to_value(Out {
         project: d.p.lite(), path: d.path.as_ref().map(|p| p.display().to_string()), dirty: d.dirty, undo: d.can_undo(), redo: d.can_redo(), rev: a.rev,
-        charts, results: select::run(&db, &d.p), compare: compare::build(&db, &d.p), eco: eco::audit(&db, &d.p.eco), process: process::select(&db, &d.p), tensile: datum_atlas_core::tensile::run(&d.p.tensile), lab: datum_atlas_core::lab::run(&d.p.lab), db_rev: a.db_rev,
+        charts, results: select::run(&db, &d.p), compare: compare::build(&db, &d.p), eco: eco::audit(&db, &d.p.eco), process: process::select(&db, &d.p), tensile: datum_atlas_core::tensile::run(&d.p.tensile), lab: datum_atlas_core::lab::run(&d.p.lab), db_rev: a.db_rev, repairs: d.repairs.clone(), opened: d.serial,
     })
     .unwrap_or_default()
 }
@@ -157,7 +161,7 @@ fn eco_data() -> Value { serde_json::to_value(eco::data()).unwrap_or_default() }
 #[tauri::command]
 fn substitutes(st: State<St>, id: String, tol: f64) -> Value {
     let a = st.lock();
-    serde_json::to_value(eco::substitutes(&a.db.with_formulas(&a.doc.p.formulas), &a.doc.p, &id, tol)).unwrap_or_default()
+    serde_json::to_value(eco::substitutes(&a.db.for_project(&a.doc.p), &a.doc.p, &id, tol)).unwrap_or_default()
 }
 
 /// A test machine's export (CSV, text or spreadsheet): its columns of numbers and a guess at which
@@ -699,9 +703,10 @@ fn pick(app: &AppHandle, name: &str, exts: &[&str]) -> Option<PathBuf> {
 #[tauri::command]
 async fn open(app: AppHandle, st: State<'_, St>, path: Option<String>) -> R<Option<Value>> {
     let Some(path) = path.map(PathBuf::from).or_else(|| pick(&app, "Datum Atlas project", &["datlas"])) else { return Ok(None) };
-    let d = Doc::open(&path)?;
+    let mut d = Doc::open(&path)?;
     remember(&app, &path);
     let mut a = st.lock();
+    d.settle(&a.db);
     a.doc = d;
     a.rev += 1;
     Ok(Some(out(&a)))
@@ -726,6 +731,8 @@ async fn save(app: AppHandle, st: State<'_, St>, as_new: bool) -> R<Option<Value
             a.doc.p.name = stem.to_string_lossy().into_owned();
         }
     }
+    let db = a.db.for_project(&a.doc.p);
+    a.doc.p.keep_used(&db);
     a.doc.save(&path)?;
     remember(&app, &path);
     clear_recovery(&app);
@@ -740,7 +747,7 @@ async fn export_results(app: AppHandle, st: State<'_, St>, fmt: String, what: Op
     let ten = what.as_deref() == Some("tensile");
     let (name, bytes) = {
         let a = st.lock();
-        let db = a.db.with_formulas(&a.doc.p.formulas);
+        let db = a.db.for_project(&a.doc.p);
         let t = if ten { datum_atlas_core::tensile::table(&datum_atlas_core::tensile::run(&a.doc.p.tensile)) } else if eco { export::eco(&eco::audit(&db, &a.doc.p.eco)) } else { export::results(&db, &a.doc.p) };
         let bytes = if fmt == "csv" { export::csv(&t).into_bytes() } else { export::xlsx(&t, &a.doc.p.name)? };
         (format!("{} {}.{}", a.doc.p.name, if ten { "tensile tests" } else if eco { "eco audit" } else { "results" }, if fmt == "csv" { "csv" } else { "xlsx" }), bytes)
@@ -883,6 +890,7 @@ fn recover(app: AppHandle, st: State<St>, keep: bool) -> R<Option<Value>> {
     d.path = info.and_then(|i| i.path).map(PathBuf::from);
     d.dirty = true;
     let mut a = st.lock();
+    d.settle(&a.db);
     a.doc = d;
     a.rev += 1;
     Ok(Some(out(&a)))

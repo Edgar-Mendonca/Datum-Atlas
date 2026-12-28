@@ -153,7 +153,7 @@ fn run(args: &[String]) -> Result<String, String> {
         Some("results") => {
             let d = database(args)?;
             let p = load(arg(0, "the project file")?)?.p;
-            if args.iter().any(|a| a == "--csv") { return Ok(export::csv(&export::results(&d.with_formulas(&p.formulas), &p)).trim_start_matches('\u{FEFF}').trim_end().to_string()) }
+            if args.iter().any(|a| a == "--csv") { return Ok(export::csv(&export::results(&d.for_project(&p), &p)).trim_start_matches('\u{FEFF}').trim_end().to_string()) }
             Ok(pretty(&results(&d, &p, usize::MAX)))
         }
         Some("chart") => {
@@ -174,14 +174,14 @@ fn run(args: &[String]) -> Result<String, String> {
             if let Some(out) = flag(args, "--save") { save(&d, &mut doc, out)? }
             Ok(pretty(&info(&d, &doc.p)))
         }
-        Some("eco") => { let d = database(args)?; let p = load(arg(0, "the project file")?)?.p; Ok(pretty(&json!(eco::audit(&d.with_formulas(&p.formulas), &p.eco)))) }
+        Some("eco") => { let d = database(args)?; let p = load(arg(0, "the project file")?)?.p; Ok(pretty(&json!(eco::audit(&d.for_project(&p), &p.eco)))) }
         Some("process") => { let d = database(args)?; let p = load(arg(0, "the project file")?)?.p; Ok(pretty(&process_out(&d, &p))) }
         Some("substitutes") => {
             let d = database(args)?;
             let p = load(arg(0, "the project file")?)?.p;
             let id = find(&d, arg(1, "a material id or name")?)?.id.clone();
             let tol = flag(args, "--tol").and_then(|t| t.parse().ok()).unwrap_or(0.1f64).clamp(0.0, 1.0);
-            Ok(pretty(&json!(eco::substitutes(&d.with_formulas(&p.formulas), &p, &id, tol))))
+            Ok(pretty(&json!(eco::substitutes(&d.for_project(&p), &p, &id, tol))))
         }
         Some("export") => {
             let d = database(args)?;
@@ -201,10 +201,10 @@ pub fn save(d: &Db, doc: &mut Doc, out: &str) -> Result<(), String> {
     let path = Path::new(out);
     let lower = out.to_lowercase();
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
-    let db = d.with_formulas(&doc.p.formulas);
+    let db = d.for_project(&doc.p);
     let table = || if lower.ends_with(".eco.xlsx") || lower.ends_with(".eco.csv") { export::eco(&eco::audit(&db, &doc.p.eco)) } else { export::results(&db, &doc.p) };
     match ext.as_str() {
-        "datlas" => doc.save(path),
+        "datlas" => { doc.p.keep_used(&db); doc.save(path) }
         "xlsx" => datum_atlas_core::doc::write_atomic(path, &export::xlsx(&table(), &doc.p.name)?),
         "csv" => datum_atlas_core::doc::write_atomic(path, export::csv(&table()).as_bytes()),
         _ => Err(format!("Datum Atlas writes .datlas, .xlsx or .csv, not \"{out}\".")),
@@ -241,7 +241,7 @@ pub fn material(d: &Db, q: &str) -> Result<Value, String> {
 }
 
 pub fn results(d: &Db, p: &Project, top: usize) -> Value {
-    let r = select::run(&d.with_formulas(&p.formulas), p);
+    let r = select::run(&d.for_project(p), p);
     json!({ "pass": r.pass, "total": r.total, "ranked_by": r.index_name, "stages": r.stages.iter().map(|s| json!({"stage": s.name, "pass": s.pass})).collect::<Vec<_>>(),
         "materials": r.rows.iter().filter(|x| x.pass).take(top).map(|x| json!({"rank": x.rank, "id": x.id, "name": x.name, "family": x.family, "index": x.index, "times_best": x.ratio, "notes": x.reasons})).collect::<Vec<_>>(),
         "failing": if top == usize::MAX { json!(r.rows.iter().filter(|x| !x.pass).map(|x| json!({"id": x.id, "name": x.name, "why": x.reasons})).collect::<Vec<_>>()) } else { json!(r.total - r.pass) } })
@@ -257,14 +257,14 @@ pub fn info(d: &Db, p: &Project) -> Value {
 
 pub fn chart_out(d: &Db, p: &Project, id: u32) -> Result<Value, String> {
     let c = p.chart(id).ok_or(format!("No chart {id}; `info` lists the charts."))?;
-    let o = chart::build(&d.with_formulas(&p.formulas), c);
-    let fail: std::collections::HashSet<String> = select::run(&d.with_formulas(&p.formulas), p).rows.into_iter().filter(|r| !r.pass).map(|r| r.id).collect();
+    let o = chart::build(&d.for_project(p), c);
+    let fail: std::collections::HashSet<String> = select::run(&d.for_project(p), p).rows.into_iter().filter(|r| !r.pass).map(|r| r.id).collect();
     Ok(json!({ "id": c.id, "name": c.name, "x": o.x, "y": o.y, "missing": o.missing.len(),
         "materials": o.bubbles.iter().map(|b| json!({ "id": b.id, "name": b.name, "family": o.families.get(b.fam).cloned().unwrap_or_default(), "x": b.x, "y": b.y, "passes": !fail.contains(&b.id) })).collect::<Vec<_>>() }))
 }
 
 pub fn process_out(d: &Db, p: &Project) -> Value {
-    let o = process::select(&d.with_formulas(&p.formulas), p);
+    let o = process::select(&d.for_project(p), p);
     json!({ "part": p.process, "pass": o.pass, "stages": o.stages, "notes": o.notes, "price_used": o.price,
         "processes": o.rows.iter().map(|r| json!({ "id": r.id, "name": r.name, "group": r.group, "passes": r.pass, "why_not": r.reasons, "usd_per_part": r.cost })).collect::<Vec<_>>(),
         "cheapest_by_batch": o.cheapest, "joins": o.joins, "finishes": o.finishes })
@@ -339,11 +339,11 @@ fn call(d: &Db, doc: &mut Option<Doc>, name: &str, a: &Value) -> Result<Value, S
                 "get_chart" => { let id = a["chart"].as_u64().map(|n| n as u32).or(doc.p.charts.first().map(|c| c.id)).ok_or("The project has no chart.")?; chart_out(d, &doc.p, id) }
                 "tensile_results" => Ok(tensile_out(&datum_atlas_core::tensile::run(&doc.p.tensile))),
                 "lab_results" => Ok(json!(datum_atlas_core::lab::run(&doc.p.lab))),
-                "eco_audit" => Ok(json!(eco::audit(&d.with_formulas(&doc.p.formulas), &doc.p.eco))),
+                "eco_audit" => Ok(json!(eco::audit(&d.for_project(&doc.p), &doc.p.eco))),
                 "process_selection" => Ok(process_out(d, &doc.p)),
                 "greener_substitutes" => {
                     let id = find(d, &s("material").ok_or("material is needed")?)?.id.clone();
-                    Ok(json!(eco::substitutes(&d.with_formulas(&doc.p.formulas), &doc.p, &id, a["tolerance"].as_f64().unwrap_or(0.1).clamp(0.0, 1.0))))
+                    Ok(json!(eco::substitutes(&d.for_project(&doc.p), &doc.p, &id, a["tolerance"].as_f64().unwrap_or(0.1).clamp(0.0, 1.0))))
                 }
                 "save_project" => { let out = s("path").ok_or("path is needed")?; save(d, doc, &out)?; Ok(json!({ "saved": out })) }
                 x => Err(format!("Unknown tool {x}.")),
@@ -521,7 +521,9 @@ mod tests {
         let f = d.join("team.datdb");
         let _ = std::fs::write(&f, r#"{"format":1,"name":"Team","sources":[{"id":"s1","title":"Lab report","kind":"user"}],"materials":[{"id":"t1","name":"Team alloy X","family":["Metals"],"props":{"rho":[2700,2800,"s1"],"E":[70,72,"s1"]}}]}"#);
         let db = f.display().to_string();
-        assert!(a(&["search", "Team alloy", "--db", &db]).is_ok_and(|t| t.contains("d1:t1")));
+        // The database's materials carry its stable tag (from its name and ids), not its place in the list.
+        let tag = datum_atlas_core::db::tag(&serde_json::from_str(&std::fs::read_to_string(&f).unwrap()).unwrap());
+        assert!(a(&["search", "Team alloy", "--db", &db]).is_ok_and(|t| t.contains(&format!("d{tag}:t1"))));
         assert!(a(&["material", "Team alloy X", "--db", &db]).is_ok_and(|t| t.contains("from Team") && t.contains("Lab report")));
         assert!(a(&["search", "x", "--db", &d.join("none.datdb").display().to_string()]).is_err());
         let _ = std::fs::remove_dir_all(&d);

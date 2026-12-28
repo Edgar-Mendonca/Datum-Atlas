@@ -36,9 +36,9 @@ fn rebuild(s: &mut St) { s.db = Db::new(db::builtin(), Some(&s.user)).with_other
 fn keep(s: &mut St, which: &str, it: Item) -> Result<Value, String> { s.doc.apply(Op::Research { which: which.into(), item: Some(Box::new(it)) })?; Ok(out(s)) }
 
 fn out(s: &St) -> Value {
-    let db = s.db.with_formulas(&s.doc.p.formulas);
+    let db = s.db.for_project(&s.doc.p);
     let charts: Vec<_> = s.doc.p.charts.iter().map(|c| chart::build(&db, c)).collect();
-    json!({ "project": s.doc.p.lite(), "path": null, "dirty": s.doc.dirty, "undo": s.doc.can_undo(), "redo": s.doc.can_redo(), "rev": s.rev, "charts": charts, "results": select::run(&db, &s.doc.p), "compare": compare::build(&db, &s.doc.p), "eco": eco::audit(&db, &s.doc.p.eco), "process": process::select(&db, &s.doc.p), "tensile": datum_atlas_core::tensile::run(&s.doc.p.tensile), "lab": datum_atlas_core::lab::run(&s.doc.p.lab), "dbRev": s.db_rev })
+    json!({ "project": s.doc.p.lite(), "path": null, "dirty": s.doc.dirty, "undo": s.doc.can_undo(), "redo": s.doc.can_redo(), "rev": s.rev, "charts": charts, "results": select::run(&db, &s.doc.p), "compare": compare::build(&db, &s.doc.p), "eco": eco::audit(&db, &s.doc.p.eco), "process": process::select(&db, &s.doc.p), "tensile": datum_atlas_core::tensile::run(&s.doc.p.tensile), "lab": datum_atlas_core::lab::run(&s.doc.p.lab), "dbRev": s.db_rev, "repairs": s.doc.repairs, "opened": s.doc.serial })
 }
 
 fn handle(s: &mut St, cmd: &str, a: &Value) -> Result<Value, String> {
@@ -57,7 +57,7 @@ fn handle(s: &mut St, cmd: &str, a: &Value) -> Result<Value, String> {
         "eco_data" => json!(eco::data()),
         "processes" => json!(process::processes()),
         "microstructure" => json!(datum_atlas_core::micro::draw(s.db.get(a["id"].as_str().unwrap_or("")).ok_or("That material is not in the database.")?)),
-        "substitutes" => json!(eco::substitutes(&s.db.with_formulas(&s.doc.p.formulas), &s.doc.p, a["id"].as_str().unwrap_or(""), a["tol"].as_f64().unwrap_or(0.1))),
+        "substitutes" => json!(eco::substitutes(&s.db.for_project(&s.doc.p), &s.doc.p, a["id"].as_str().unwrap_or(""), a["tol"].as_f64().unwrap_or(0.1))),
         "templates" => json!(templates::list()),
         "crystal" => json!(datum_atlas_core::crystal::answer(&serde_json::from_value(a["ask"].clone()).map_err(|e| e.to_string())?)?),
         "crystal_info" => json!({ "kinds": datum_atlas_core::crystal::KINDS, "tubes": datum_atlas_core::crystal::TUBES }),
@@ -132,8 +132,8 @@ fn handle(s: &mut St, cmd: &str, a: &Value) -> Result<Value, String> {
         "delete_material" => { let id = a["id"].as_str().unwrap_or(""); s.user.materials.retain(|m| m.id != id); rebuild(s); out(s) }
         "databases" => { let mut v = vec![json!({ "name": "My materials", "path": "My materials.datdb", "count": s.user.materials.len(), "mine": true })]; v.extend(s.others.iter().enumerate().map(|(k, d)| json!({ "name": d.name, "path": format!("db{k}"), "count": d.materials.len(), "mine": false }))); json!(v) }
         // A project file in the temp folder: save, then open it again (the shell asks where).
-        "save" => { s.doc.save(&std::env::temp_dir().join("datum-atlas-bridge.datlas"))?; let mut o = out(s); o["path"] = json!("bridge.datlas"); o }
-        "open" => { s.doc = Doc::open(&a["path"].as_str().map(std::path::PathBuf::from).unwrap_or_else(|| std::env::temp_dir().join("datum-atlas-bridge.datlas")))?; out(s) }
+        "save" => { let db = s.db.for_project(&s.doc.p); s.doc.p.keep_used(&db); s.doc.save(&std::env::temp_dir().join("datum-atlas-bridge.datlas"))?; let mut o = out(s); o["path"] = json!("bridge.datlas"); o }
+        "open" => { s.doc = Doc::open(&a["path"].as_str().map(std::path::PathBuf::from).unwrap_or_else(|| std::env::temp_dir().join("datum-atlas-bridge.datlas")))?; let db = s.db.clone(); s.doc.settle(&db); out(s) }
         "open_database" => { let (d, _) = db::read_user(&std::fs::read_to_string(fixture(a, "team.datdb")).map_err(|e| e.to_string())?)?; s.others.push(d); rebuild(s); out(s) }
         "close_database" => { let k = a["path"].as_str().and_then(|p| p.strip_prefix("db")).and_then(|k| k.parse::<usize>().ok()).unwrap_or(usize::MAX); if k < s.others.len() { s.others.remove(k); } rebuild(s); out(s) }
         "import_preview" => { let p = fixture(a, "import.csv"); let t = sheet::read(std::path::Path::new(&p))?; json!({ "path": p, "head": t.head, "rows": t.rows, "count": t.rows.len(), "guess": t.guess }) }

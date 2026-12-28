@@ -43,6 +43,8 @@ Datum Atlas checks for a new version when it starts. When one is ready, **File â
 Below them, **Examples** (made-up data for each lab and research page, filtered by the chips) open their page with the example added, and **Recent** shows the projects you opened or saved last as cards.
 4. **The File page** also has **New**, **Open**, **Import**, **Save**, **Save As**, **Export**, **Print**, the **Guide**, **Roadmap**, **Options** and **Updates**. The arrow at the top goes back to your project.
 
+A project file that was damaged or edited by hand opens with what could be read; a note lists what was mended (a formula, a limit or a chart axis that could not be read, eco or process values out of range), so nothing changes without your knowing.
+
 Projects are saved as `.datlas` files. Your own materials live in a database of their own (`.datdb`), so every project sees them.
 
 ## The window at a glance
@@ -498,6 +500,7 @@ Add materials with the box at the top, from Results (**+ compare**), from the ca
 - **Add Material** opens a form that says what is needed: a name, the family, density, at least one more property, the low and high of each value in the unit shown, and where the values come from (a book, a datasheet, a test report or your own measurement).
 - **Import Spreadsheet / CSV** reads a table: each column is matched to a property by its heading (change any that are wrong); a cell may hold one value or a range (2690 â€“ 2710); headings in imperial units are converted. You see the rows before they are added, and values that cannot be used are listed, never added as zero.
 - **Open Database** opens another `.datdb` (a colleague's, a team folder's) beside the built-in data; its materials are marked with its name and can be closed again.
+  Its materials keep the same ids whatever order the databases are opened in. A project that uses them (on Compare, in the eco audit or in process selection) keeps a copy of them, with their sources, when it is saved: opened later without that database, the copy is used; if the database has changed since, the database is used, and a note says which.
 - **Save My Materials** writes your materials as a `.datdb` to share, a spreadsheet or CSV.
 
 ## The eco audit

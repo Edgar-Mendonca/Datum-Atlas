@@ -559,11 +559,13 @@ fn other_databases_sit_beside_the_built_in_data() {
     let mine = Database { name: "Team data".into(), sources: vec![Source { id: "s1".into(), title: "Lab report".into(), kind: "user".into(), ..Default::default() }],
         materials: vec![Material { id: "u-1".into(), name: "Team alloy".into(), family: vec!["Metals".into()], props: [("rho".to_string(), Val::Range(2700.0, 2800.0, "s1".into())), ("E".to_string(), Val::Range(70.0, 72.0, "s1".into()))].into(), ..Default::default() }], ..Default::default() };
     let d = Db::new(db::builtin(), None).with_others(&[mine.clone(), mine]);
-    let a = d.get("d1:u-1").unwrap();
-    assert_eq!((a.origin.as_str(), a.props["rho"].src(), a.user), ("Team data", "d1:s1", false));
-    assert!(d.get("d2:u-1").is_some(), "the same file opened twice does not clash");
+    let (p1, p2) = (d.others[0].clone(), d.others[1].clone());
+    assert!(p1 != p2 && p1.starts_with('d') && p1.ends_with(':'));
+    let a = d.get(&format!("{p1}u-1")).unwrap();
+    assert_eq!((a.origin.as_str(), a.props["rho"].src(), a.user), ("Team data", format!("{p1}s1").as_str(), false));
+    assert!(d.get(&format!("{p2}u-1")).is_some(), "the same file opened twice does not clash");
     assert!(a.props.contains_key("es"), "derived properties are worked out");
-    assert!(d.sources.iter().any(|s| s.id == "d2:s1"));
+    assert!(d.sources.iter().any(|s| s.id == format!("{p2}s1")));
     assert!(db::check(&Database { materials: d.materials.iter().filter(|m| !m.origin.is_empty()).cloned().collect(), ..Default::default() }, &d.sources).is_empty());
 }
 
@@ -1429,4 +1431,81 @@ fn a_cif_naming_a_space_group_needs_its_operations() {
     assert!(crate::cif::parse(&p1, "x.cif").is_ok());
     let none = format!("data_x\n{body}");
     assert!(crate::cif::parse(&none, "x.cif").is_ok());
+}
+
+
+// 0.3.34 Trust 4 (PLAN-0.10, audit A06, A17).
+
+fn team(name: &str, id: &str, rho: f64) -> Database {
+    Database { name: name.into(), sources: vec![Source { id: "s1".into(), title: "Lab report".into(), kind: "user".into(), ..Default::default() }],
+        materials: vec![Material { id: id.into(), name: format!("{name} alloy"), family: vec!["Metals".into()], props: [("rho".to_string(), Val::Range(rho, rho + 100.0, "s1".into())), ("E".to_string(), Val::Range(70.0, 72.0, "s1".into()))].into(), ..Default::default() }], ..Default::default() }
+}
+
+#[test]
+fn opened_databases_keep_their_ids_whatever_the_order() {
+    let (a, b) = (team("A", "x", 2700.0), team("B", "x", 7800.0));
+    let ab = Db::new(db::builtin(), None).with_others(&[a.clone(), b.clone()]);
+    let ba = Db::new(db::builtin(), None).with_others(&[b, a]);
+    // The material of database A has the same id, and the same data, in either order.
+    let id_a = format!("{}x", ab.others[0]);
+    assert_eq!(ab.get(&id_a).unwrap().props["rho"], ba.get(&id_a).unwrap().props["rho"]);
+    assert_eq!(ba.others[1], ab.others[0]);
+}
+
+#[test]
+fn a_project_keeps_the_materials_it_uses_from_other_databases() {
+    let a = team("A", "x", 2700.0);
+    let open = Db::new(db::builtin(), None).with_others(std::slice::from_ref(&a));
+    let id = format!("{}x", open.others[0]);
+    let mut p = Project::new("t");
+    p.compare = vec![id.clone(), "steel-1020".into()];
+    p.keep_used(&open);
+    assert_eq!(p.kept.materials.len(), 1, "only materials of other databases are kept");
+    assert!(p.kept.sources.iter().any(|s| s.id == format!("{}s1", open.others[0])));
+    // Saved and opened again with the database closed: the copy is used, and said so.
+    let back = Project::from_json(&serde_json::to_string(&p).unwrap()).unwrap();
+    let closed = Db::new(db::builtin(), None);
+    let seen = closed.for_project(&back);
+    let m = seen.get(&id).expect("the kept copy stands in");
+    assert_eq!((m.origin.as_str(), m.props["rho"].range()), (KEPT, Some((2700.0, 2800.0))));
+    assert!(back.kept_notes(&closed).iter().any(|n| n.contains("not open")));
+    // The database changed since: the database is used, and said so.
+    let changed = Db::new(db::builtin(), None).with_others(&[Database { materials: vec![Material { props: [("rho".to_string(), Val::Range(2600.0, 2650.0, "s1".into()))].into(), ..a.materials[0].clone() }], ..a.clone() }]);
+    let changed = if changed.others[0] == open.others[0] { changed } else { panic!("same name and ids, same tag") };
+    assert!(back.kept_notes(&changed).iter().any(|n| n.contains("has changed")));
+    // An old project that named the database by its place in the list ("d1:") is moved to the tag.
+    let mut old = Project::new("old");
+    old.compare = vec!["d1:x".into()];
+    let said = old.migrate_refs(&open);
+    assert_eq!(old.compare[0], id);
+    assert!(said[0].contains("place in the list"));
+}
+
+#[test]
+fn a_mended_project_says_what_was_mended() {
+    let mut p = Project::new("t");
+    p.formulas = vec![Formula { name: "bad".into(), expr: "[E]^^".into(), ..Default::default() }];
+    p.stages.limits = vec![Limit { prop: "nope".into(), min: Some(1.0), max: None, flag: None, rating: None, goal: false }];
+    p.add_chart(Chart { x: "nothing".into(), ..Default::default() });
+    let (back, said) = Project::from_json_report(&serde_json::to_string(&p).unwrap()).unwrap();
+    assert!(back.formulas.is_empty() && back.stages.limits.is_empty());
+    let all = said.join(" ");
+    assert!(all.contains("formula properties") && all.contains("limits") && all.contains("chart axes"), "{all}");
+    let (_, none) = Project::from_json_report(&serde_json::to_string(&Project::new("ok")).unwrap()).unwrap();
+    assert!(none.is_empty());
+}
+
+#[test]
+fn research_data_with_impossible_sizes_is_refused() {
+    use crate::research::*;
+    // A head claiming a huge grid, and parts that do not fit it: damaged, not allocated.
+    let bad = pack(&serde_json::json!({ "w": usize::MAX / 2, "h": 4, "x0": 0, "y0": 0, "dx": 1, "dy": 1 }), &[vec![0u8; 16], vec![0u8; 16]]);
+    let item = Item { data: bad.into(), ..Default::default() };
+    assert!(item.to_dic().is_err());
+    // Parts with bytes left over are damaged too.
+    let m = crate::ebsd::example().unwrap();
+    let ok = Item::ebsd(&m);
+    let (h, mut parts) = unpack(&ok.data).unwrap();
+    parts[0].push(0);
+    assert!(Item { data: pack(&h, &parts).into(), ..Default::default() }.to_ebsd().is_err());
 }
