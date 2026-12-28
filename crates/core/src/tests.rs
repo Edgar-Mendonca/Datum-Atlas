@@ -1255,3 +1255,112 @@ fn quality_levels_and_the_counts_in_the_readme() {
     let v = run(&d, &p).pass;
     assert!(v < all && v == d.materials.iter().filter(|m| m.checked.iter().any(|k| k == "rho")).count());
 }
+
+// 0.3.32 Trust 2 (PLAN-0.10, audit A03, A04, A10, A11, A12, A23, A26).
+
+/// An .ang map: `f(x, y)` gives (Euler angles in degrees, phase), steps dx and dy, symmetry code.
+fn ang(w: usize, h: usize, dx: f64, dy: f64, sym: &str, f: impl Fn(usize, usize) -> ([f64; 3], u8)) -> String {
+    let mut t = format!("# Phase 1\n# MaterialName  Test\n# Symmetry  {sym}\n# GRID: SqrGrid\n# XSTEP: {dx}\n# YSTEP: {dy}\n");
+    for y in 0..h { for x in 0..w {
+        let (e, ph) = f(x, y);
+        t += &format!("{} {} {} {} {} 100 {} {ph}\n", e[0].to_radians(), e[1].to_radians(), e[2].to_radians(), x as f64 * dx, y as f64 * dy, if ph > 0 { 0.9 } else { -1.0 });
+    }}
+    t
+}
+
+#[test]
+fn ebsd_rectangular_steps_give_true_areas_and_lengths() {
+    use crate::ebsd::*;
+    // 20 × 10 points, 2 µm along x and 1 µm along y; the left and right halves are different grains.
+    let m = parse(&ang(20, 10, 2.0, 1.0, "43", |x, _| (if x < 10 { [0.0; 3] } else { [30.0, 0.0, 0.0] }, 1)), "r.ang").unwrap();
+    assert_eq!((m.w, m.h, m.step, m.ystep), (20, 10, 2.0, 1.0));
+    assert!(m.notes.iter().any(|n| n.contains("steps differ")));
+    let (g, ..) = m.analyse(&GrainAsk::default());
+    // One boundary between x neighbours, 10 rows long: 10 × 1 µm over an area of 20 × 10 × 2 µm².
+    let want = 10.0 * 1e-3 / (20.0 * 10.0 * 2.0 * 1e-6);
+    assert!((g.boundary_mm_per_mm2 - want).abs() < 1e-9, "{} against {want}", g.boundary_mm_per_mm2);
+    assert_eq!(g.grains, 2);
+}
+
+#[test]
+fn ebsd_unknown_symmetry_blocks_crystal_results() {
+    use crate::ebsd::*;
+    let m = parse(&ang(8, 6, 1.0, 1.0, "2", |_, _| ([10.0, 20.0, 30.0], 1)), "mono.ang").unwrap();
+    assert_eq!(m.phases[0].crystal, "");
+    assert!(m.notes.iter().any(|n| n.contains("not given, or is neither cubic nor hexagonal")));
+    let px = crate::image::b64_decode(&m.draw("ipf", "z").unwrap()).unwrap();
+    assert_eq!(&px[0..3], &[128, 128, 128], "grey, not a cubic colour");
+    let (g, ..) = m.analyse(&GrainAsk::default());
+    assert_eq!(g.grains, 0);
+    assert!(g.kam.is_none() && g.schmid.is_none(), "no value, not zero");
+    assert!(m.pole_figure(1, "100", 30).is_err() && m.inverse_pole_figure(1, "z").is_err());
+}
+
+#[test]
+fn ebsd_rows_with_text_are_skipped_not_shifted() {
+    use crate::ebsd::*;
+    let mut t = ang(6, 4, 1.0, 1.0, "43", |_, _| ([0.0; 3], 1));
+    t += "0.1 0.2 n/a 7 3 100 0.9 1\n";
+    let m = parse(&t, "bad.ang").unwrap();
+    assert!(m.notes.iter().any(|n| n.starts_with("1 rows")), "{:?}", m.notes);
+    assert_eq!((m.w, m.h), (6, 4), "the bad row is not placed at x = 3, y = 100");
+}
+
+#[test]
+fn sigma3_is_a_distance_in_orientation_space_and_empty_kam_is_none() {
+    use crate::orient::*;
+    let cub = symmetry("cubic");
+    let id: M3 = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+    let r = axis_angle([1.0, 1.0, 1.0], 60.0);
+    assert!(sigma3_deviation(&id, &r, &cub) < 1e-6);
+    // A symmetric equivalent of the same boundary is the same twin.
+    let s = cub[5];
+    assert!(sigma3_deviation(&id, &mul(&s, &r), &cub) < 1e-6);
+    let off = axis_angle([1.0, 1.0, 1.0], 63.0);
+    assert!((sigma3_deviation(&id, &off, &cub) - 3.0).abs() < 1e-6 && is_sigma3(&id, &off, &cub));
+    assert!(!is_sigma3(&id, &axis_angle([1.0, 1.0, 0.0], 60.0), &cub), "60° about <110> is not Σ3");
+    // A map where no neighbours are closer than 5°: KAM has no value.
+    let m = crate::ebsd::parse(&ang(6, 6, 1.0, 1.0, "43", |x, y| ([((x + 2 * y) % 5) as f64 * 17.0, 0.0, 0.0], 1)), "k.ang").unwrap();
+    assert!(m.analyse(&crate::ebsd::GrainAsk::default()).0.kam.is_none());
+}
+
+#[test]
+fn dic_grid_from_jittered_points_and_valid_needs_u_and_v() {
+    use crate::dic::*;
+    let mut rows: Vec<Vec<String>> = vec![vec!["x".into(), "y".into(), "u".into(), "v".into()]];
+    let mut r = 1u64;
+    let mut jit = move || { r = r.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); ((r >> 33) as f64 / (1u64 << 31) as f64 - 0.5) * 0.02 };
+    for j in 0..10 { for i in 0..12 {
+        let (x, y) = (i as f64 * 5.0 + jit(), j as f64 * 5.0 + jit());
+        let v = if i == 3 && j == 3 { String::new() } else { format!("{}", -0.005 * y) };
+        rows.push(vec![x.to_string(), y.to_string(), (0.01 * x).to_string(), v]);
+    }}
+    rows.push(rows[5].clone()); // a repeated point
+    let d = parse(&rows, "j.csv").unwrap();
+    assert!((d.dx - 5.0).abs() < 0.05 && (d.dy - 5.0).abs() < 0.05 && (d.w, d.h) == (12, 10), "{} {} {} {}", d.dx, d.dy, d.w, d.h);
+    assert!(d.notes.iter().any(|n| n.contains("same grid place")));
+    let s = d.summary();
+    assert!(s.notes.iter().any(|n| n.contains("small (infinitesimal)")));
+    assert!((s.valid - 119.0 / 120.0 * 100.0).abs() < 1e-9, "a point without v is not valid: {}", s.valid);
+    // u = 0.01 x, v = −0.005 y: εxx 0.01, εyy −0.005, εxy 0 (within the jitter).
+    let st = |k: &str| d.stats(k).mean.unwrap();
+    assert!((st("exx") - 0.01).abs() < 1e-3 && (st("eyy") + 0.005).abs() < 1e-3 && st("exy").abs() < 1e-3);
+}
+
+#[test]
+fn by_grain_uses_the_whole_grain_and_skips_flat_traces() {
+    use crate::orient::*;
+    let cub = symmetry("cubic");
+    // Points of one grain, some written as a symmetric equivalent: the mean is the orientation, spread ≈ 0.
+    let g = from_euler([20.0, 30.0, 40.0]);
+    let pts = vec![g, mul(&cub[3], &g), g, mul(&cub[7], &g)];
+    let (mean, spread) = mean_orientation(&pts, &cub).unwrap();
+    assert!(misorientation(&mean, &g, &cub) < 1e-6 && spread < 1e-6);
+    // By grain on the example: every grain has its share of valid points; a {111} plane flat on the
+    // surface (a crystal with [111] along z) gives no trace, so at most 3 traces remain.
+    let m = crate::ebsd::example().unwrap();
+    let d = crate::dic::example_on(&m);
+    let l = crate::dic::by_grain(&d, &m, &Default::default()).unwrap();
+    assert!(l.grains.iter().all(|r| r.valid > 0.0 && r.valid <= 100.0 && r.spread.is_finite()));
+    assert!(l.notes.iter().any(|n| n.contains("stretched over the map")));
+}

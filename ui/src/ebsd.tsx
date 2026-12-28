@@ -9,7 +9,7 @@ import { Help } from "./help";
 import { IpfKey } from "./synth";
 
 interface Phase { name: string; crystal: string }
-export interface Summary { name: string; format: string; w: number; h: number; step: number; points: number; indexed: number; phases: [Phase, number][]; qualityName: string; confName: string; notes: string[] }
+export interface Summary { name: string; format: string; w: number; h: number; step: number; ystep: number; points: number; indexed: number; phases: [Phase, number][]; qualityName: string; confName: string; notes: string[] }
 const FMT: Record<string, string> = { ang: ".ang text export", ctf: ".ctf text export", datum: "Datum Atlas orientation map" };
 const fx = (v: number, d = 1) => v.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
 const fromB64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -50,7 +50,7 @@ export const MapsPage = () => {
       </div>
       <Show when={ebsdMap()} fallback={<p class="muted tempty">Open an EBSD map: a .ang or .ctf text export, or an orientation map saved by the structure generator. Or try the made-up example.</p>}>{m => <div class="imgrid">
         <section class="panel">
-          <h2>{m().name} <span class="muted small" style={{ "text-transform": "none" }}>{m().w} × {m().h} points, step {fx(m().step, 3)} µm</span></h2>
+          <h2>{m().name} <span class="muted small" style={{ "text-transform": "none" }}>{m().w} × {m().h} points, step {m().ystep && Math.abs(m().ystep - m().step) > 1e-9 ? `${fx(m().step, 3)} × ${fx(m().ystep, 3)}` : fx(m().step, 3)} µm</span></h2>
           <div class="ivwrap"><canvas ref={cv} /></div>
           <div class="ecolor">
             <label>Show <select class="ekind" value={kind()} onChange={e => setKind(e.currentTarget.value)}>
@@ -66,7 +66,7 @@ export const MapsPage = () => {
           <table class="ptable ires esum"><tbody>
             <tr><td>File</td><td>{FMT[m().format] ?? m().format}</td></tr>
             <tr><td>Points</td><td>{m().points.toLocaleString("en-GB")}</td></tr>
-            <tr><td>Area</td><td>{fx(m().w * m().step, 1)} × {fx(m().h * m().step, 1)} µm</td></tr>
+            <tr><td>Area</td><td>{fx(m().w * m().step, 1)} × {fx(m().h * (m().ystep || m().step), 1)} µm</td></tr>
             <tr><td>Indexed</td><td class="eidx">{fx(m().indexed)} %</td></tr>
           </tbody></table>
           <h3>Phases</h3>
@@ -80,7 +80,7 @@ export const MapsPage = () => {
   );
 };
 
-interface GrainOut { grains: number; inside: number; meanEcd: number | null; sdEcd: number | null; meanArea: number | null; high: number; low: number; twins: number; boundaryMmPerMm2: number; kam: number; schmid: number | null; bins: [number, number, number][] }
+interface GrainOut { grains: number; inside: number; meanEcd: number | null; sdEcd: number | null; meanArea: number | null; high: number; low: number; twins: number; boundaryMmPerMm2: number; kam: number | null; schmid: number | null; bins: [number, number, number][] }
 
 export const GrainsPage = () => {
   const [kind, setKind] = createSignal("boundaries"), [tol, setTol] = createSignal(10), [min, setMin] = createSignal(5), [load, setLoad] = createSignal("x"), [slip, setSlip] = createSignal("fcc");

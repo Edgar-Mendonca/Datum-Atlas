@@ -262,6 +262,7 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   await p.selectOption(".imgpage .imode", "grains"); await idle(); await p.click(".imgpage .iex"); await p.waitForFunction(() => document.querySelector(".imgpage .ibottom")?.value === "0", null, { timeout: 20000 }); await idle();
   check("grain size by intercept and by area, with G", +(await p.textContent(".imgpage .igg")) > 5 && (await p.textContent(".imgpage .igl")).includes("µm"), await p.textContent(".imgpage .igrain"));
   await p.selectOption(".imgpage .imode", "nodularity"); await idle(); await p.click(".imgpage .iex"); await idle();
+  await p.waitForFunction(() => /\d/.test(document.querySelector(".imgpage .inoda")?.textContent ?? ""), null, { timeout: 20000 }).catch(() => {});
   const nod = parseFloat(await p.textContent(".imgpage .inoda"));
   check("graphite nodularity tells nodules from flakes", nod > 40 && nod < 95, String(nod));
   await p.selectOption(".imgpage .imode", "coating"); await idle(); await p.click(".imgpage .iex"); await idle();
@@ -928,6 +929,16 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   check("the datasheet shows each value's level", levs.length >= 2, levs.join());
   await goTo(p, "Sources"); await p.waitForTimeout(250);
   check("Sources counts the values at each level", (await p.$$(".qcount .qlev")).length === 3 && /typical \d+/.test(await p.textContent(".qcount")));
+
+  // 0.3.32 Trust 2: by grain, each grain's coverage and spread; the stretch is called a rough alignment.
+  await goTo(p, "By grain"); await p.waitForTimeout(400);
+  if (!(await p.$(".lgtab"))) { await p.click(".lex"); }
+  await p.waitForSelector(".lgtab", { timeout: 60000 }).catch(() => {});
+  const lgh = await p.textContent(".lgtab thead").catch(() => "");
+  check("by grain shows each grain's coverage and orientation spread", lgh.includes("Covered") && lgh.includes("Spread"), lgh);
+  check("stretching the field over the map is called a rough alignment", (await p.textContent(".page")).includes("rough alignment"));
+  await goTo(p, "Strain maps"); await p.waitForTimeout(300);
+  check("strain maps say they are small strains", (await p.textContent(".page")).includes("small (infinitesimal)"));
 
   // 0.3.30 Access: the ribbon collapses (Ctrl+F1, double-click a tab, ⌃), shortcuts in tooltips, names for every
   // button, F6 between the regions, visible focus, the least-used groups fold first, every page fits a laptop screen.

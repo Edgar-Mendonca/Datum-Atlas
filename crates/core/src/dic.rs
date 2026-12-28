@@ -8,6 +8,9 @@ use serde::Serialize;
 #[derive(Debug, Clone, Default)]
 pub struct Dic { pub name: String, pub w: usize, pub h: usize, pub x0: f64, pub y0: f64, pub dx: f64, pub dy: f64, pub u: Vec<f64>, pub v: Vec<f64>, pub notes: Vec<String> }
 
+/// What every strain map says about its strains (audit A11).
+pub const SMALL: &str = "Strains are small (infinitesimal) strains from the displacement gradients: above a few per cent, or with large rotations, they are only approximate. The equivalent strain takes the volume as constant (εzz = −(εxx + εyy)).";
+
 pub const COMPONENTS: &[(&str, &str, bool)] = &[("exx", "εxx", true), ("eyy", "εyy", true), ("exy", "εxy", true), ("e1", "ε1 (major principal)", true), ("e2", "ε2 (minor principal)", true),
     ("gmax", "Maximum shear γmax", false), ("eeq", "Equivalent (von Mises)", false), ("rot", "Rotation ω (rad)", true), ("u", "Displacement u", true), ("v", "Displacement v", true)];
 
@@ -32,7 +35,18 @@ pub fn parse(rows: &[Vec<String>], name: &str) -> Result<Dic, String> {
     };
     let pts: Vec<[f64; 4]> = rows[first..].iter().filter_map(|r| Some([num(r.get(cx)?)?, num(r.get(cy)?)?, r.get(cu).and_then(|c| num(c)).unwrap_or(f64::NAN), r.get(cv).and_then(|c| num(c)).unwrap_or(f64::NAN)])).collect();
     if pts.len() < 9 { return Err("Fewer than 9 points.".into()) }
-    let spacing = |k: usize| { let mut v: Vec<f64> = pts.iter().map(|p| p[k]).collect(); v.sort_by(f64::total_cmp); v.dedup_by(|a, b| (*a - *b).abs() < 1e-9); v.windows(2).map(|w| w[1] - w[0]).fold(f64::MAX, f64::min) };
+    // The spacing along one axis: gaps between neighbouring distinct coordinates, ignoring the small ones
+    // that come from jitter (under a quarter of the largest gap), then made to fit the whole span.
+    let spacing = |k: usize| {
+        let mut v: Vec<f64> = pts.iter().map(|p| p[k]).collect();
+        v.sort_by(f64::total_cmp);
+        let span = v[v.len() - 1] - v[0];
+        v.dedup_by(|a, b| (*a - *b).abs() <= 1e-9 * span.abs().max(1.0));
+        let gaps: Vec<f64> = v.windows(2).map(|w| w[1] - w[0]).collect();
+        let big = gaps.iter().copied().fold(0.0, f64::max);
+        let d = gaps.iter().copied().filter(|g| *g >= 0.25 * big).fold(f64::MAX, f64::min);
+        if d > 0.0 && d < f64::MAX { span / (span / d).round().max(1.0) } else { d }
+    };
     let (dx, dy) = (spacing(0), spacing(1));
     if !(dx.is_finite() && dy.is_finite() && dx > 0.0 && dy > 0.0 && dx < f64::MAX && dy < f64::MAX) { return Err("The points are not on a grid with two directions.".into()) }
     let (x0, y0) = pts.iter().fold((f64::MAX, f64::MAX), |a, p| (a.0.min(p[0]), a.1.min(p[1])));
@@ -41,14 +55,25 @@ pub fn parse(rows: &[Vec<String>], name: &str) -> Result<Dic, String> {
     if wf.is_nan() || hf.is_nan() || wf * hf > 20_000_000.0 { return Err("The grid is too large.".into()) }
     let (w, h) = (wf as usize, hf as usize);
     let mut d = Dic { name: name.into(), w, h, x0, y0, dx, dy, u: vec![f64::NAN; w * h], v: vec![f64::NAN; w * h], notes: vec![] };
-    for p in &pts { let (i, j) = (((p[0] - x0) / dx).round() as usize, ((p[1] - y0) / dy).round() as usize); if i < w && j < h { d.u[j * w + i] = p[2]; d.v[j * w + i] = p[3] } }
-    let filled = d.u.iter().filter(|x| x.is_finite()).count();
+    let (mut seen, mut dup, mut off) = (vec![false; w * h], 0usize, 0.0f64);
+    for p in &pts {
+        let (fi, fj) = ((p[0] - x0) / dx, (p[1] - y0) / dy);
+        let (i, j) = (fi.round() as usize, fj.round() as usize);
+        if i >= w || j >= h { continue }
+        off = off.max((fi - fi.round()).abs()).max((fj - fj.round()).abs());
+        if std::mem::replace(&mut seen[j * w + i], true) { dup += 1 }
+        d.u[j * w + i] = p[2]; d.v[j * w + i] = p[3];
+    }
+    if dup > 0 { d.notes.push(format!("{dup} points fell on the same grid place as another; the later one is kept.")) }
+    if off > 0.1 { d.notes.push(format!("The points are up to {:.0} % of a step off a regular grid; each is put on its nearest grid place.", off * 100.0)) }
+    let filled = d.u.iter().zip(&d.v).filter(|(a, b)| a.is_finite() && b.is_finite()).count();
     if filled < w * h { d.notes.push(format!("{:.1} % of the grid has no displacement (outside the correlated area, or lost); strains there are blank.", (1.0 - filled as f64 / (w * h) as f64) * 100.0)) }
     Ok(d)
 }
 
 impl Dic {
-    pub fn summary(&self) -> Summary { Summary { name: self.name.clone(), w: self.w, h: self.h, dx: self.dx, dy: self.dy, points: self.w * self.h, valid: self.u.iter().filter(|x| x.is_finite()).count() as f64 / (self.w * self.h) as f64 * 100.0, notes: self.notes.clone() } }
+    pub fn summary(&self) -> Summary { Summary { name: self.name.clone(), w: self.w, h: self.h, dx: self.dx, dy: self.dy, points: self.w * self.h, valid: self.u.iter().zip(&self.v).filter(|(a, b)| a.is_finite() && b.is_finite()).count() as f64 / (self.w * self.h) as f64 * 100.0,
+        notes: self.notes.iter().cloned().chain([SMALL.to_string()]).collect() } }
     /// A derivative of `f` at k along x (dir 0) or y (dir 1): central where both neighbours are valid, else one-sided.
     fn d(&self, f: &[f64], k: usize, dir: usize) -> f64 {
         let (i, j) = (k % self.w, k / self.w);
@@ -163,7 +188,9 @@ pub struct LinkAsk {
 impl Default for LinkAsk { fn default() -> Self { LinkAsk { key: "eeq".into(), fit: true, offset: [0.0, 0.0], scale: 1.0, grains: Default::default() } } }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct GrainStrain { pub id: u32, pub points: usize, pub ecd: f64, pub mean: f64, pub sd: f64, pub schmid: f64, pub ipf: [u8; 3], pub cx: f64, pub cy: f64,
+pub struct GrainStrain { pub id: u32, pub points: usize,
+    /// Share of the grain's points with a strain value (%), and the mean misorientation inside it (degrees).
+    pub valid: f64, pub spread: f64, pub ecd: f64, pub mean: f64, pub sd: f64, pub schmid: f64, pub ipf: [u8; 3], pub cx: f64, pub cy: f64,
     /// Slip traces on the surface: (angle from X in degrees, the largest Schmid factor on that plane), strongest first.
     pub traces: Vec<(f64, f64)> }
 
@@ -182,7 +209,7 @@ pub fn by_grain(d: &Dic, m: &crate::ebsd::Ebsd, q: &LinkAsk) -> Result<Linked, S
     let at: Vec<f64> = (0..we * he).map(|k| {
         let (i, j) = ((k % we) as f64, (k / we) as f64);
         let (gi, gj) = if q.fit { (i * (d.w - 1) as f64 / (we - 1).max(1) as f64, j * (d.h - 1) as f64 / (he - 1).max(1) as f64) }
-            else { (((i * m.step - q.offset[0]) / q.scale - d.x0) / d.dx, ((j * m.step - q.offset[1]) / q.scale - d.y0) / d.dy) };
+            else { (((i * m.step - q.offset[0]) / q.scale - d.x0) / d.dx, ((j * m.ystep - q.offset[1]) / q.scale - d.y0) / d.dy) };
         let (ii, jj) = (gi.round(), gj.round());
         if ii < 0.0 || jj < 0.0 || ii >= d.w as f64 || jj >= d.h as f64 { f64::NAN } else { f[jj as usize * d.w + ii as usize] }
     }).collect();
@@ -203,19 +230,27 @@ pub fn by_grain(d: &Dic, m: &crate::ebsd::Ebsd, q: &LinkAsk) -> Result<Linked, S
     let hex = [orient::slip_systems("basal"), orient::slip_systems("prismatic")].concat();
     let mut all = vec![0usize; n + 1];
     for &g in &ids { all[g as usize] += 1 }
+    let mut members: Vec<Vec<usize>> = vec![vec![]; n + 1];
+    for (k, &g) in ids.iter().enumerate() { if g > 0 { members[g as usize].push(k) } }
     let mut rows = vec![];
     for g in 1..=n {
         let a = acc[g];
         if a.0 < 3 { continue }
         let k = a.5;
-        let gm = m.g(k);
         let ph = m.phase[k];
+        // The grain's orientation: the mean of all its points (each at its symmetric equivalent nearest
+        // the first), not one point.
+        let sym = orient::symmetry(m.crystal(ph));
+        let pts: Vec<orient::M3> = members[g].iter().step_by(members[g].len().div_ceil(400).max(1)).map(|&p| m.g(p)).collect();
+        let Some((gm, spread)) = orient::mean_orientation(&pts, &sym) else { continue };
         let sys = if m.crystal(ph) == "hex" { &hex } else { &cub };
         // Traces: each distinct slip plane's line on the surface (normal Z), with its best Schmid factor.
         let mut tr: Vec<(f64, f64)> = vec![];
         let gt = orient::tr(&gm);
         for (pn, pd) in sys {
             let ns = orient::apply(&gt, *pn);
+            // A plane nearly parallel to the surface has no trace line.
+            if ns[0].hypot(ns[1]) < 0.02 { continue }
             let ang = (-ns[0]).atan2(ns[1]).to_degrees().rem_euclid(180.0);
             let c = orient::apply(&gm, load);
             let sf = ((c[0] * pn[0] + c[1] * pn[1] + c[2] * pn[2]) * (c[0] * pd[0] + c[1] * pd[1] + c[2] * pd[2])).abs();
@@ -223,7 +258,7 @@ pub fn by_grain(d: &Dic, m: &crate::ebsd::Ebsd, q: &LinkAsk) -> Result<Linked, S
         }
         tr.sort_by(|x, y| y.1.total_cmp(&x.1));
         let mean = a.1 / a.0 as f64;
-        rows.push(GrainStrain { id: g as u32, points: all[g], ecd: 2.0 * (all[g] as f64 * m.step * m.step / std::f64::consts::PI).sqrt(), mean, sd: (a.2 / a.0 as f64 - mean * mean).max(0.0).sqrt(),
+        rows.push(GrainStrain { id: g as u32, points: all[g], valid: a.0 as f64 / all[g] as f64 * 100.0, spread, ecd: 2.0 * (all[g] as f64 * m.step * m.ystep / std::f64::consts::PI).sqrt(), mean, sd: (a.2 / a.0 as f64 - mean * mean).max(0.0).sqrt(),
             schmid: orient::schmid(&gm, load, sys), ipf: orient::ipf(&gm, [0.0, 0.0, 1.0], m.crystal(ph)), cx: a.3 / all[g] as f64, cy: a.4 / all[g] as f64, traces: tr });
     }
     // Pearson r of grain strain against Schmid factor.
@@ -240,6 +275,7 @@ pub fn by_grain(d: &Dic, m: &crate::ebsd::Ebsd, q: &LinkAsk) -> Result<Linked, S
     rows.sort_by(|x, y| y.mean.total_cmp(&x.mean));
     let mut notes = vec![];
     if covered < 90.0 { notes.push(format!("The field covers {covered:.0} % of the map: check the scale and offset.")) }
+    if q.fit { notes.push(format!("The field is stretched over the map ({:.3} × along x, {:.3} × along y): a rough alignment, not a registration. Give the offset and scale once they are known.", ((d.w - 1) as f64 * d.dx) / ((we - 1).max(1) as f64 * m.step), ((d.h - 1) as f64 * d.dy) / ((he - 1).max(1) as f64 * m.ystep))) }
     Ok(Linked { w: we, h: he, rgb: b64_encode(&px), range, grains: rows, r_schmid, covered, notes })
 }
 
@@ -267,8 +303,8 @@ pub fn example_on(m: &crate::ebsd::Ebsd) -> Dic {
             e[j * w + i] = t / n;
         }}
     }
-    let mut d = Dic { name: "Example (made-up field over the map)".into(), w, h, x0: 0.0, y0: 0.0, dx: m.step, dy: m.step, u: vec![0.0; w * h], v: vec![0.0; w * h], notes: vec!["A made-up displacement field over the open EBSD map: each grain strains in proportion to its Schmid factor; not a measurement.".into()] };
+    let mut d = Dic { name: "Example (made-up field over the map)".into(), w, h, x0: 0.0, y0: 0.0, dx: m.step, dy: m.ystep, u: vec![0.0; w * h], v: vec![0.0; w * h], notes: vec!["A made-up displacement field over the open EBSD map: each grain strains in proportion to its Schmid factor; not a measurement.".into()] };
     for j in 0..h { let mut acc = 0.0; for i in 0..w { let k = j * w + i; acc += e[k] * m.step; d.u[k] = acc } }
-    for i in 0..w { let mut acc = 0.0; for j in 0..h { let k = j * w + i; acc -= 0.5 * e[k] * m.step; d.v[k] = acc } }
+    for i in 0..w { let mut acc = 0.0; for j in 0..h { let k = j * w + i; acc -= 0.5 * e[k] * m.ystep; d.v[k] = acc } }
     d
 }

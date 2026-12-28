@@ -321,7 +321,7 @@ The grains are a power (Laguerre) tessellation of random seeds, the usual model 
 5. **The map:** the file type, the number of points, the area, and the share of points indexed.
 6. **Phases:** each phase with its crystal type and its share of the map.
 
-A map on a hexagonal grid is shown on a square grid of the same step.
+The steps along x and y may differ; areas and boundary lengths use both. A map on a hexagonal grid is put on a rectangular grid, alternate rows shifted by half a step. A phase whose crystal symmetry is not given, or is neither cubic nor hexagonal, is drawn grey and left out of grains, boundaries, KAM, Schmid factors and pole figures: no result rather than one with the wrong symmetry. Rows with a cell that is not a number are skipped and counted, and points that fall on the same grid place are counted too.
 
 ![EBSD › Grains: boundaries over pattern quality, with the grain statistics.](img/ebsdgrains.png)
 
@@ -329,7 +329,7 @@ A map on a hexagonal grid is shown on a square grid of the same step.
 2. **Show:** which of these to draw.
 3. **Grain tolerance:** neighbouring points of the same phase closer than this belong to one grain (10° is usual); grains smaller than the smallest size are left out.
 4. **Load along** X, Y or Z for the Schmid factor, with FCC or BCC slip systems for cubic phases (hexagonal phases use basal and prismatic <a> slip).
-5. **Results:** grains, their mean equivalent diameter, spread and area (grains on the edge left out), the shares of high-angle, low-angle and Σ3 twin boundaries by length, the boundary length per area, the mean KAM and the mean Schmid factor.
+5. **Results:** grains, their mean equivalent diameter, spread and area (grains on the edge left out), the shares of high-angle, low-angle and Σ3 twin boundaries by length, the boundary length per area, the mean KAM (– when no point has a neighbour under 5°) and the mean Schmid factor. A Σ3 twin is a boundary within 15°/√3 of 60° about <111>, measured as the smallest rotation to any symmetric equivalent of it.
 
 
 ![EBSD › Pole figures: the made-up map's half-Goss texture.](img/polefig.png)
@@ -348,7 +348,7 @@ A map on a hexagonal grid is shown on a square grid of the same step.
 4. **The profile** of the component along the line.
 5. **Statistics** of every component: mean, standard deviation, 5 % and 95 % values, lowest and highest.
 
-Strains are small-strain gradients by central differences on the grid; the equivalent strain takes εzz = −(εxx + εyy).
+Strains are small (infinitesimal) strains from the displacement gradients, by central differences on the grid: above a few per cent, or with large rotations, they are only approximate. The equivalent strain takes the volume as constant, εzz = −(εxx + εyy). A point counts as valid only with both u and v. The grid spacing is found from the points even when they jitter a little; points that land on the same place are counted.
 
 ![DIC › By grain: strain over the EBSD grains, with slip traces and the strain–Schmid plot.](img/bygrain.png)
 
@@ -357,7 +357,9 @@ Strains are small-strain gradients by central differences on the grid; the equiv
 3. **Same area:** leave ticked when the field covers the same area as the map; otherwise give the offset and scale that put the field's coordinates on the map's (x_map = x_field × scale + offset). Below: the grain tolerance and the load direction with FCC or BCC slip systems.
 4. **r:** how closely grain strain follows the Schmid factor across the grains.
 5. **The plot** of grain strain against Schmid factor, each grain in its IPF colour.
-6. **The table** of grains, most strained first: size, mean strain and spread, Schmid factor.
+6. **The table** of grains, most strained first: size, mean strain and spread, Schmid factor, the share of the grain covered by the field, and its orientation spread.
+
+Each grain's orientation is the mean of all its points (each at its symmetric equivalent nearest the first), not one point. A plane lying flat on the surface has no trace. With **Same area** ticked the field is stretched over the map: a rough alignment, not a registration; the page says by how much.
 
 Open the EBSD map on EBSD › Maps and the field on DIC › Strain maps first, or use **Example (made-up map and field)**: the EBSD example with a field in which each grain strains with its Schmid factor.
 

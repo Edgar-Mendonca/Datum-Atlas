@@ -128,12 +128,58 @@ pub fn mis_axis(a: &M3, b: &M3, sym: &[M3]) -> (f64, V3) {
     let n = (ax[0] * ax[0] + ax[1] * ax[1] + ax[2] * ax[2]).sqrt();
     (angle(&m), if n > 1e-9 { ax.map(|v| v / n) } else { [0.0, 0.0, 1.0] })
 }
-/// A Σ3 twin boundary in a cubic crystal: 60° about <111>, within Brandon's limit (15°/√3).
-pub fn is_sigma3(a: &M3, b: &M3, sym: &[M3]) -> bool {
-    let (ang, ax) = mis_axis(a, b, sym);
-    let k = (ax[0].abs() + ax[1].abs() + ax[2].abs()) / 3f64.sqrt(); // cos of the angle to the nearest <111>
-    let lim = 15.0 / 3f64.sqrt();
-    (ang - 60.0).abs() <= lim && k.clamp(-1.0, 1.0).acos().to_degrees() <= lim
+/// Every symmetric equivalent of the Σ3 misorientation (60° about [111]) in a cubic crystal: s₁·R·s₂.
+fn sigma3_class(sym: &[M3]) -> Vec<M3> {
+    let r = axis_angle([1.0, 1.0, 1.0], 60.0);
+    let mut out: Vec<M3> = vec![];
+    for s1 in sym { for s2 in sym {
+        let x = mul(&mul(s1, &r), s2);
+        if !out.iter().any(|y| angle(&mul(&x, &tr(y))) < 1e-6) { out.push(x) }
+    }}
+    out
+}
+/// The deviation (degrees) of a boundary's misorientation from the exact Σ3 relation: the smallest
+/// rotation between it and any symmetric equivalent of 60° about <111> (a distance in orientation space).
+pub fn sigma3_deviation(a: &M3, b: &M3, sym: &[M3]) -> f64 {
+    static CUBIC: std::sync::OnceLock<Vec<M3>> = std::sync::OnceLock::new();
+    let owned;
+    let class: &[M3] = if sym.len() == 24 { CUBIC.get_or_init(|| sigma3_class(sym)) } else { owned = sigma3_class(sym); &owned };
+    let d = mul(b, &tr(a));
+    class.iter().map(|x| angle(&mul(&d, &tr(x)))).fold(f64::MAX, f64::min)
+}
+/// A Σ3 twin boundary in a cubic crystal: within Brandon's limit (15°/√3) of 60° about <111>.
+pub fn is_sigma3(a: &M3, b: &M3, sym: &[M3]) -> bool { sigma3_deviation(a, b, sym) <= 15.0 / 3f64.sqrt() }
+
+/// The mean of several orientations of one grain: each moved to its symmetric equivalent nearest the
+/// first, averaged, and made a rotation again (polar decomposition); with the mean misorientation of the
+/// points to it (degrees), a measure of the spread inside the grain.
+#[allow(clippy::needless_range_loop)]
+pub fn mean_orientation(gs: &[M3], sym: &[M3]) -> Option<(M3, f64)> {
+    let g0 = *gs.first()?;
+    let mut acc = [[0.0; 3]; 3];
+    for g in gs {
+        let near = sym.iter().map(|s| mul(s, g)).min_by(|x, y| angle(&mul(x, &tr(&g0))).total_cmp(&angle(&mul(y, &tr(&g0))))).unwrap_or(*g);
+        for i in 0..3 { for j in 0..3 { acc[i][j] += near[i][j] } }
+    }
+    let mut r = acc;
+    for _ in 0..30 {
+        let inv = inverse(&r)?;
+        let next = { let t = tr(&inv); let mut n = [[0.0; 3]; 3]; for i in 0..3 { for j in 0..3 { n[i][j] = 0.5 * (r[i][j] + t[i][j]) } } n };
+        let done = (0..3).all(|i| (0..3).all(|j| (next[i][j] - r[i][j]).abs() < 1e-12));
+        r = next;
+        if done { break }
+    }
+    let spread = gs.iter().map(|g| misorientation(&r, g, sym)).sum::<f64>() / gs.len() as f64;
+    Some((r, spread))
+}
+#[allow(clippy::needless_range_loop)]
+fn inverse(m: &M3) -> Option<M3> {
+    let c = |i: usize, j: usize| m[(i + 1) % 3][(j + 1) % 3] * m[(i + 2) % 3][(j + 2) % 3] - m[(i + 1) % 3][(j + 2) % 3] * m[(i + 2) % 3][(j + 1) % 3];
+    let det = (0..3).map(|j| m[0][j] * c(0, j)).sum::<f64>();
+    if det.abs() < 1e-12 { return None }
+    let mut out = [[0.0; 3]; 3];
+    for i in 0..3 { for j in 0..3 { out[j][i] = c(i, j) / det } }
+    Some(out)
 }
 /// Slip systems in crystal axes (unit plane normal, unit direction): "fcc" {111}<110>, "bcc" {110}<111>,
 /// "basal" and "prismatic" <a> slip of hexagonal metals.

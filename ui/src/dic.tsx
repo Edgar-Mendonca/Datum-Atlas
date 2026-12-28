@@ -84,7 +84,7 @@ export const StrainPage = () => {
   );
 };
 
-interface GrainStrain { id: number; points: number; ecd: number; mean: number; sd: number; schmid: number; ipf: [number, number, number]; cx: number; cy: number; traces: [number, number][] }
+interface GrainStrain { id: number; points: number; valid: number; spread: number; ecd: number; mean: number; sd: number; schmid: number; ipf: [number, number, number]; cx: number; cy: number; traces: [number, number][] }
 interface Linked { w: number; h: number; rgb: string; range: [number, number]; grains: GrainStrain[]; rSchmid: number | null; covered: number; notes: string[] }
 
 export const ByGrainPage = () => {
@@ -142,8 +142,8 @@ export const ByGrainPage = () => {
               <Show when={r().grains.length > 2}><Graph spec={{ x: { label: `Schmid factor (load along ${load().toUpperCase()})` }, y: { label: `${KEYS.find(k => k[0] === key())?.[1]} of the grain (%)` }, legend: false,
                 series: [{ kind: "scatter", x: r().grains.map(g => g.schmid), y: r().grains.map(g => g.mean * 100), colors: r().grains.map(g => `#${g.ipf.map(c => c.toString(16).padStart(2, "0")).join("")}`), labels: r().grains.map(g => `Grain ${g.id}`), size: 30 }] }}
                 name="Strain against Schmid factor" ratio={0.7} fallback={<Scatter />} /></Show>
-              <div class="hscroll lscroll"><table class="ptable dstats lgtab"><thead><tr><th>Grain</th><th>Size (µm)</th><th>Mean</th><th>sd</th><th>Schmid</th></tr></thead>
-                <tbody><For each={r().grains.slice(0, 60)}>{g => <tr><td><i class="sw" style={{ background: `rgb(${g.ipf.join(",")})` }} />{g.id}</td><td>{g.ecd.toFixed(1)}</td><td>{sv(key(), g.mean)}</td><td>{sv(key(), g.sd)}</td><td>{g.schmid.toFixed(3)}</td></tr>}</For></tbody></table></div>
+              <div class="hscroll lscroll"><table class="ptable dstats lgtab"><thead><tr><th>Grain</th><th>Size (µm)</th><th>Mean</th><th>sd</th><th>Schmid</th><th title="Share of the grain's points with a strain value">Covered</th><th title="Mean misorientation inside the grain, from its mean orientation">Spread</th></tr></thead>
+                <tbody><For each={r().grains.slice(0, 60)}>{g => <tr><td><i class="sw" style={{ background: `rgb(${g.ipf.join(",")})` }} />{g.id}</td><td>{g.ecd.toFixed(1)}</td><td>{sv(key(), g.mean)}</td><td>{sv(key(), g.sd)}</td><td>{g.schmid.toFixed(3)}</td><td>{g.valid.toFixed(0)} %</td><td>{g.spread.toFixed(1)}°</td></tr>}</For></tbody></table></div>
               <p class="muted small">Most strained first; the first 60 of {r().grains.length}. Swatches: IPF colour of the normal.</p></>}</Show>
           </section>
         </div>

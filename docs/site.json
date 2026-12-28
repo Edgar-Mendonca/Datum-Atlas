@@ -59,17 +59,9 @@
   ],
   "roadmap": [
     {
-      "v": "0.3.32",
-      "title": "Trust 2: EBSD and DIC",
-      "when": "Next",
-      "items": [
-        "Rectangular grids and origins kept, an unknown crystal symmetry blocks crystal results, robust DIC grids and masks, strain measures labelled, grain orientation from the whole grain."
-      ]
-    },
-    {
       "v": "0.3.33",
       "title": "Trust 3: testing and diffraction",
-      "when": "Soon",
+      "when": "Next",
       "items": [
         "Fracture and other test events you confirm, fatigue run-outs, checked creep fits; CIF symmetry resolved or flagged, honest phase fractions."
       ]

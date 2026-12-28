@@ -7,7 +7,7 @@
 | --- | --- |
 | **Product** | Datum Atlas: a Windows desktop app for materials selection and property charts (the property-chart method): find the right material, understand why (performance indices, trade-offs), compare candidates, document the decision |
 | **Family** | Third Datum app after Datum Plan (`Edgar-Mendonca/Datum-Plan`) and Datum Plot (`Edgar-Mendonca/Datum-Plot`). Design and workflow: [FAMILY.md in the family hub](https://github.com/Edgar-Mendonca/Datum/blob/HEAD/FAMILY.md) (Datum-Plan/docs/FAMILY.md now points there). Brief: [Datum-Plan/docs/briefs/DATUM-ATLAS.md](https://github.com/Edgar-Mendonca/Datum-Plan/blob/HEAD/docs/briefs/DATUM-ATLAS.md). Plan's code is the reference implementation: copy, don't reinvent. |
-| **Current version** | **0.3.31** (released 2026-12-28: https://github.com/Edgar-Mendonca/Datum-Atlas/releases/tag/v0.3.31). Plans: [PLAN-0.8.md](PLAN-0.8.md) (a clearer window: the family's new look and workflow, answered; 0.3.26–0.3.30), [PLAN-0.6.md](PLAN-0.6.md) (research brainstorm), [PLAN-0.1.md](PLAN-0.1.md), [PLAN-0.1.1.md](PLAN-0.1.1.md), [PLAN-0.2.0.md](PLAN-0.2.0.md), [PLAN-0.3.0.md](PLAN-0.3.0.md), [PLAN-0.4.0.md](PLAN-0.4.0.md) (0.3.1–0.3.10) |
+| **Current version** | **0.3.32** (released 2026-12-28: https://github.com/Edgar-Mendonca/Datum-Atlas/releases/tag/v0.3.32). Plans: [PLAN-0.8.md](PLAN-0.8.md) (a clearer window: the family's new look and workflow, answered; 0.3.26–0.3.30), [PLAN-0.6.md](PLAN-0.6.md) (research brainstorm), [PLAN-0.1.md](PLAN-0.1.md), [PLAN-0.1.1.md](PLAN-0.1.1.md), [PLAN-0.2.0.md](PLAN-0.2.0.md), [PLAN-0.3.0.md](PLAN-0.3.0.md), [PLAN-0.4.0.md](PLAN-0.4.0.md) (0.3.1–0.3.10) |
 | **Installer** | NSIS `.exe`, per-user: **2.9 MB** (0.3.0 and 0.2.0; 2.2 MB in 0.1.0); UI bundle 182 kB JS |
 | **Repo** | `Edgar-Mendonca/Datum-Atlas` · working branch `claude/bold-volta-90lu2c` |
 | **Identity** | Accent **Violet** (`--blue #6C4AB6`, `--blue2 #5A3C9C`, `--sky #C9B8EE`, `--pale #F0EBFA`, `--sel #E5DCF6`, `--sel2 #CDBDEE`; dark `--blue #A58BEA`, File sidebar dark `#3A2766`) · files `.datlas` (projects), `.datdb` (user databases) · identifier `com.edgarmendonca.datumatlas` · installer `DatumAtlas-x.y.z-setup.exe` · logo `docs/brand/datum-atlas-icon.svg` (since 0.3.5: a violet globe whose surface is a grain map, meridian and equator, one amber `#F2B233` grain; icons made with `npx tauri icon` from a 1024 px render) |
@@ -238,8 +238,8 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 | **0.3.29** | Guidance (PLAN-0.8 4/5) | `ui/src/guide.tsx`: `GuideCard` above the page (a waiting page's card with Go to, from `step()` and `needs()` in `side.tsx`; else the module's hint with the page's first two `ACTS`, closed with × or for good in localStorage), `status()` words in the status bar, `gettingStarted(module)` with `DOES` (one line per page, `modules.ts`); Help › Show Hints Again; `.content` is a column | ✅ |
 | **0.3.30** | Access (PLAN-0.8 5/5) | `ribbon.tsx`: `ribbonMin` (localStorage "ribbon-min"), peek over the page, ⌃ `.ribmin`, double-click a tab; `KEYS`/`tipOf` put shortcuts in tooltips; `aria-label` on every `B`, `role="group"` per `G`, `low` groups fold first in `fitRibbon`. `main.tsx`: Ctrl+F1, F6/Shift+F6 `region()` over tabs, ribbon, sidebar, page. `side.tsx`: aria names, `aria-current` on the open page. `:focus-visible` outlines. UI test: every page at 1366×768 and 1280×720 | ✅ |
 | **0.3.31** | Trust 1: selection and eco (PLAN-0.10 1/4) | `select.rs`: rank only for passing rows with an index (A07); `chart_pass` applies the whole-range rule to chart stages via the corners of the range box, an unknown limit property fails (A08); `Results.higher_better`, `mass_index`. `eco.rs`: `OptOut.gaps` [MJ, CO₂] and `eol_gaps`, an unknown process is a gap, no break-even when incomplete (A02); substitutes use the index's direction and the typed mass index (A09). `Db::level`/`levels`/`at_least`, `Stages.quality` (all, sourced, verified); `levelOf` in the window; datasheet level tags, Sources counts; README count tested (A01). Heat treatment stays planned until 0.3.35 (`ready("H8")` gates it) | ✅ |
-| 0.3.32 | Trust 2: EBSD and DIC | Rectangular grids and origins kept, an unknown crystal symmetry blocks crystal results, robust DIC grids and masks, strain measures labelled, grain orientation from the whole grain. |🔜 |
-| 0.3.33 | Trust 3: testing and diffraction | Fracture and other test events you confirm, fatigue run-outs, checked creep fits; CIF symmetry resolved or flagged, honest phase fractions. | ⬜ |
+| **0.3.32** | Trust 2: EBSD and DIC (PLAN-0.10 2/4) | `ebsd.rs`: `ystep`, `x0`, `y0` kept (stored in research items; old ones read as square), areas `step × ystep`, boundary lengths per direction (A03); an unknown symmetry leaves `crystal` empty: grey IPF, left out of grains, KAM, Schmid and pole figures (A04); rows with a non-number cell skipped and counted, duplicates counted (A26); `kam: Option` (A23). `orient.rs`: `sigma3_deviation` (distance to the cached Σ3 class s₁Rs₂), `mean_orientation` (symmetry-aware, polar decomposition) with spread. `dic.rs`: spacing robust to jitter, duplicates and off-grid notes, valid needs u and v (A10); `SMALL` note on every summary (A11); by grain: mean orientation of the grain, `valid` and `spread`, flat planes give no trace, the stretch fit named a rough alignment (A12) | ✅ |
+| 0.3.33 | Trust 3: testing and diffraction | Fracture and other test events you confirm, fatigue run-outs, checked creep fits; CIF symmetry resolved or flagged, honest phase fractions. |🔜 |
 | 0.3.34 | Trust 4: project safety | Stable database ids and the data a project used kept with it, a report of any repair, size limits on files, settings kept per project. | ⬜ |
 | 0.3.35 | Heat treatment 1: steels | The verified parts: transformation temperatures, the tempering parameter, compositions; hardenability, Jominy and tempered hardness once their papers are read. | ⬜ |
 | 0.4.0 | Foundation | Materials with conditions, batches and specimens; several images, maps and fields per project; project file v2 with migration; a curated pack of about 50 checked conditions. | ⬜ |
@@ -737,9 +737,14 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 - Built and released 0.3.31 (PLAN-0.10 1/4): audit A07, A08, A02, A09, A01, quality levels, Values used; the Heat treatment module gated until 0.3.35.
 - The README and MEMORY counts corrected to 30 checked values.
 
+### 2026-12-28: Session 25 continued (0.3.32 Trust 2)
+
+- 0.3.31 released, CI green (check, Windows, deny).
+- Built and released 0.3.32 (PLAN-0.10 2/4): audit A03, A04, A10, A11, A12, A23, A26.
+
 ## 5. Known limits and next steps
 
-**Next:** 0.3.32 Trust 2: EBSD and DIC (PLAN-0.10 §5): A03, A04, A10, A11, A12, A23, A26.
+**Next:** 0.3.33 Trust 3: testing and diffraction (PLAN-0.10 §5): A13, A14, A15, A16.
 
 **Not yet checked on a real Windows PC:** printing/Save as PDF in WebView2, PNG export fonts (SVG drawn as an image may fall back from IBM Plex), the user database path, the updater install.
 

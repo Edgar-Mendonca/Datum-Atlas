@@ -53,7 +53,7 @@ impl Item {
         Ok((w, ht, px))
     }
     pub fn ebsd(m: &Ebsd) -> Self {
-        let head = json!({ "name": m.name, "format": m.format, "w": m.w, "h": m.h, "step": m.step, "phases": m.phases, "qn": m.quality_name, "cn": m.conf_name, "notes": m.notes });
+        let head = json!({ "name": m.name, "format": m.format, "w": m.w, "h": m.h, "step": m.step, "ystep": m.ystep, "x0": m.x0, "y0": m.y0, "phases": m.phases, "qn": m.quality_name, "cn": m.conf_name, "notes": m.notes });
         let e: Vec<f32> = m.euler.iter().flatten().copied().collect();
         Self::new(json!(m.summary()), head, &[f32s(&e), m.phase.clone(), f32s(&m.quality), f32s(&m.conf)])
     }
@@ -64,7 +64,7 @@ impl Item {
         let [e, ph, q, c] = <[Vec<u8>; 4]>::try_from(p).map_err(|_| DAMAGED)?;
         let (e, q, c) = (to_f32(&e), to_f32(&q), to_f32(&c));
         if n == 0 || e.len() != 3 * n || ph.len() != n || q.len() != n || c.len() != n { return Err(DAMAGED.into()); }
-        Ok(Ebsd { name: st(&h["name"]), format: st(&h["format"]), w, h: ht, step: h["step"].as_f64().unwrap_or(1.0), euler: e.chunks(3).map(|k| [k[0], k[1], k[2]]).collect(), phase: ph, quality: q, conf: c,
+        Ok(Ebsd { name: st(&h["name"]), format: st(&h["format"]), w, h: ht, step: h["step"].as_f64().unwrap_or(1.0), ystep: h["ystep"].as_f64().or(h["step"].as_f64()).unwrap_or(1.0), x0: h["x0"].as_f64().unwrap_or(0.0), y0: h["y0"].as_f64().unwrap_or(0.0), euler: e.chunks(3).map(|k| [k[0], k[1], k[2]]).collect(), phase: ph, quality: q, conf: c,
             phases: serde_json::from_value(h["phases"].clone()).map_err(|_| DAMAGED)?, quality_name: st(&h["qn"]), conf_name: st(&h["cn"]), notes: serde_json::from_value(h["notes"].clone()).unwrap_or_default() })
     }
     pub fn dic(d: &Dic) -> Self {

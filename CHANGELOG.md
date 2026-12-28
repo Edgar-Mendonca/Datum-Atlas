@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.32 — 2026-12-28
+
+The second of four releases that fix what could mislead (PLAN-0.10): EBSD and DIC.
+
+**EBSD**
+- **Rectangular grids.** A map whose steps differ along x and y now keeps both: point areas, grain sizes and boundary lengths use the true step in each direction (before, a 2 × 1 µm grid counted 4 µm² per point). The map's origin is kept too.
+- **Unknown symmetry is not guessed.** A phase whose crystal symmetry is not given, or is neither cubic nor hexagonal, was treated as cubic. Now it is drawn grey and left out of grains, boundaries, local misorientation, Schmid factors and pole figures, and the page says why.
+- **Σ3 twins** are found by the true distance in orientation space to 60° about <111> (any symmetric equivalent), within Brandon's limit, instead of separate limits on angle and axis.
+- **KAM** with no neighbour under 5° shows *–*, not 0°.
+- A data row with a cell that is not a number is skipped and counted, instead of shifting its columns; points on the same grid place are counted.
+
+**DIC**
+- The **grid spacing** is found from the points even when they jitter a little, points on the same place and points off the grid are reported, and a point counts as valid only with both u and v.
+- Every strain map says that its strains are **small (infinitesimal) strains**, approximate above a few per cent or with large rotations, and that the equivalent strain takes the volume as constant.
+- **By grain:** each grain's orientation is the mean of all its points (symmetry-aware), not one point; the table adds how much of the grain the field covers and its orientation spread; a slip plane lying flat on the surface gives no trace; stretching the field over the map is named a rough alignment, with the stretch along x and y.
+
+**Checked**
+- Engine tests: a 2 × 1 µm map's boundary length per area; a monoclinic phase drawn grey with no grains, KAM or pole figures; a row with text skipped without shifting the map; Σ3 deviation 0 for the twin and its symmetric equivalent, 3° for 63°, not Σ3 about <110>; KAM none with no close neighbours; a jittered DIC grid found with its step, a repeated point and a point without v; εxx 0.01 and εyy −0.005 recovered; the mean of symmetric equivalents is the orientation with no spread.
+- UI tests: coverage and spread in the by-grain table, the rough-alignment note, the small-strain note.
+
 ## 0.3.31 — 2026-12-28
 
 The first of four releases that fix what could mislead (from the deep audit, PLAN-0.10): selection and the eco audit.
