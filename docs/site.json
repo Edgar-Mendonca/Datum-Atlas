@@ -59,17 +59,9 @@
   ],
   "roadmap": [
     {
-      "v": "0.3.33",
-      "title": "Trust 3: testing and diffraction",
-      "when": "Next",
-      "items": [
-        "Fracture and other test events you confirm, fatigue run-outs, checked creep fits; CIF symmetry resolved or flagged, honest phase fractions."
-      ]
-    },
-    {
       "v": "0.3.34",
       "title": "Trust 4: project safety",
-      "when": "Soon",
+      "when": "Next",
       "items": [
         "Stable database ids and the data a project used kept with it, a report of any repair, size limits on files, settings kept per project."
       ]

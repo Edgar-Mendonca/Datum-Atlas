@@ -427,7 +427,7 @@ The Diffraction module reads measured X-ray diffraction patterns and keeps them 
 
 Sizes from peak broadening are those of coherently diffracting domains, often smaller than the grains seen in a microscope; above about 100 nm the broadening is too small to measure well.
 
-**Phases.** **Open a structure (CIF)**: a crystal structure file, for instance from the Crystallography Open Database (crystallography.net, free and in the public domain) or from a paper's supporting files. Up to 24 stay in the project. The list shows each structure's name and formula, space group, cell, the atoms in the cell and Z, the density, and where it comes from (authors, journal and the database number): credit them when you use it. **Example (rock salt)** writes out sodium chloride from the crystal module's textbook cell.
+**Phases.** **Open a structure (CIF)**: a crystal structure file, for instance from the Crystallography Open Database (crystallography.net, free and in the public domain) or from a paper's supporting files. Up to 24 stay in the project. The list shows each structure's name and formula, space group, cell, the atoms in the cell and Z, the density, and where it comes from (authors, journal and the database number): credit them when you use it. A file that names a space group but lists no symmetry operations is refused, since its atoms cannot be placed; one with neither is taken as P1, with a note. **Example (rock salt)** writes out sodium chloride from the crystal module's textbook cell.
 
 From a structure, Atlas works out its powder pattern: every reflection's position from Bragg's law, and its height from the structure factor, with each atom's scattering factor falling off with angle (from the Livermore photon data library, U.S. public data), the anomalous part for your tube's anode, occupancy and thermal motion (Debye–Waller), times the multiplicity and the Lorentz–polarisation factor (with a monochromator angle if your instrument has one). The lines (h k l, multiplicity, d, 2θ, intensity) go to a CSV file.
 
@@ -439,7 +439,7 @@ From a structure, Atlas works out its powder pattern: every reflection's positio
 2. **Search.** Choose the pattern. Narrow the search with elements if you know them: **Must contain** (all of these), **May also contain** (if filled, nothing else is allowed) and **Must not contain**. The **position tolerance** is how far a line may sit from a peak (0.15° suits most laboratory instruments).
 3. **Candidates** are ranked by a score: how many of their strong lines are found, how much of your pattern they explain, and how close the lines sit. Click a candidate to see its lines (amber, pointing down) under your pattern.
 4. **Accept** the one that fits. The search then ranks what explains the peaks that are left; accept the next phase, and so on. Accepted phases are kept with the project, and their lines are drawn in their colours.
-5. **Weight fractions**: rough fractions of the accepted phases by the reference intensity ratio, worked out from each structure (its strongest line of its own, |F|², cell volume and density). Preferred orientation and overlapping lines make them approximate.
+5. **Weight fractions**: rough fractions of the accepted phases by the reference intensity ratio, worked out from each structure (its strongest line of its own, |F|², cell volume and density). Preferred orientation and overlapping lines make them approximate. When an accepted phase has no peak of its own, the others are fractions of the quantified phases only, marked *rel.*: not the mixture's fractions.
 
 **Example: corundum + quartz** adds a made-up pattern of a 60:40 mixture by mass, calculated from two COD structures, to try the page. The score is a guide, not a verdict: check that every strong line of a candidate is present and that no strong peak of yours is left unexplained, and credit the authors of the structures you use (open the COD entry by its number at crystallography.net).
 
@@ -451,7 +451,9 @@ From a structure, Atlas works out its powder pattern: every reflection's positio
 2. **Modulus window:** Young's modulus is fitted as a straight line to the loading part of the curve between two stresses, as percentages of the tensile strength (10 % to 40 % unless you change it). Where the line meets zero stress sets the strain origin, so slack at the start does not count.
 3. **Curves:** engineering stress against strain for every specimen that is on, with Rp0.2 (open circle), Rm (filled) and fracture (small); or true stress against true strain up to Rm.
 4. **Specimens:** rename, untick to leave one out of the statistics (a bad grip, a break outside the gauge length), or remove.
-5. **Results:** for each specimen E, Rp0.2, Rm, Ag (plastic strain at Rm), A (plastic strain at fracture), the work to fracture, and n and K of σ = K εⁿ fitted to true stress and true plastic strain between 0.2 % plastic strain and Ag; then the mean, standard deviation, lowest and highest. A value that cannot be worked out is blank, with a note saying why.
+5. **Results:** for each specimen E, Rp0.2, Rm, Ag (plastic strain at Rm), A (plastic strain at fracture, from the curve with the elastic part taken off: not a measurement of the broken gauge length), the work to fracture, and n and K of σ = K εⁿ fitted to true stress and true plastic strain between 0.2 % plastic strain and Ag; then the mean, standard deviation, lowest and highest. A value that cannot be worked out is blank, with a note saying why.
+
+**Fracture** is the point before a sudden drop in the curve (by 30 % of Rm or more from one point to the next, or below a tenth of Rm). A curve that ends while still carrying load, or whose strain runs back (unloading), has no fracture: A and the work are blank and the note says why. If you know where the specimen broke, type the strain in **Fracture at (%)** in the specimen list; the result then says *fracture marked*.
 
 A modulus from crosshead extension comes out low because the machine stretches too: use an extensometer for E. The specimens are saved in the project; **To a spreadsheet** and **CSV** export the results, and `datum-atlas-cli tensile FILE` prints them.
 
@@ -467,13 +469,13 @@ A modulus from crosshead extension comes out low because the machine stretches t
 
 1. **Tests:** one per line: stress amplitude in MPa, cycles, and r for a run-out (a specimen that did not break).
 2. **Strength at:** the cycles for the fatigue strength (10⁷ unless you change it).
-3. **S–N curve:** the tests on log scales, run-outs as arrows, and the line of Basquin's law σa = σf′ (2N)^b fitted to the broken specimens; the amber ring is the strength asked for.
+3. **S–N curve:** the tests on log scales, run-outs as arrows, and the line of Basquin's law σa = σf′ (2N)^b. With run-outs, the fit takes them in as lives longer than tested (a censored fit by maximum likelihood, life as the random variable), so a run-out pulls the line rather than being dropped; the page says so. Without run-outs, the broken specimens are fitted by least squares; the amber ring is the strength asked for.
 4. **The fit:** σf′, b, R², and the strength. When the strength lies beyond the longest broken test the page says so: many steels level off at an endurance limit.
 
 ![Testing › Creep: rupture tests on a Larson–Miller plot.](img/creep.png)
 
 1. **Tests:** one per line: stress in MPa, temperature in °C, hours to rupture.
-2. **Larson–Miller C:** the constant in P = T (C + log10 t), with T in kelvin and t in hours; often near 20. Type 0 and the page finds the C that fits your tests best.
+2. **Larson–Miller C:** the constant in P = T (C + log10 t), with T in kelvin and t in hours; often near 20. Type 0 and the page finds the C that fits your tests best. That needs tests at two temperatures or more: at one temperature any C fits equally well, so 20 is used and the page says so. When a wide range of C fits almost as well, the page says that too.
 3. **The question:** the stress to rupture at a temperature and a time.
 4. **The plot:** stress (log scale) against P, with the fitted line; the amber ring is the answer.
 5. **The fit:** C, the line, R² and the stress to rupture, with a warning when the question lies outside your tests.

@@ -28,9 +28,11 @@ pub struct Specimen {
     pub l0: f64,
     pub on: bool,
     pub data: Vec<[f64; 2]>,
+    /// Where you mark the fracture: engineering strain in %, as on the curve (None: found from the curve).
+    pub fracture: Option<f64>,
 }
 impl Default for Specimen {
-    fn default() -> Self { Specimen { name: String::new(), x: "ext".into(), y: "N".into(), shape: "round".into(), w: 0.0, t: 0.0, d: 6.0, area: 0.0, l0: 30.0, on: true, data: vec![] } }
+    fn default() -> Self { Specimen { name: String::new(), x: "ext".into(), y: "N".into(), shape: "round".into(), w: 0.0, t: 0.0, d: 6.0, area: 0.0, l0: 30.0, on: true, data: vec![], fracture: None } }
 }
 
 /// The tensile tests of a project and how the modulus is fitted (a window of stress, as fractions
@@ -82,6 +84,9 @@ pub struct Res {
     /// Points on the curve: [strain %, MPa] of Rp0.2, Rm and fracture.
     pub marks: Vec<(String, [f64; 2])>,
     pub notes: Vec<String>,
+    /// How the fracture is known: "found" (a sudden drop in the curve), "set" (marked by you) or "" (not
+    /// known: the curve ends while still loaded, or unloads; then there is no elongation after fracture).
+    pub fracture: String,
 }
 
 /// Mean, standard deviation (n − 1), lowest and highest over the specimens that are on.
@@ -127,9 +132,19 @@ pub fn analyse(s: &Specimen, fit: [f64; 2]) -> Res {
     let win: Vec<(f64, f64)> = c[..=top.min(iu)].iter().filter(|p| p[1] >= fit[0] * rm && p[1] <= fit[1] * rm).map(|p| (p[0], p[1])).collect();
     let fitted = line(&win).filter(|(m, _)| *m > 0.0);
     if s.x == "ext" { r.notes.push("Strain is from extension over the gauge length: if that is the machine's crosshead, the modulus comes out low (the machine stretches too). Use an extensometer for E.".into()) }
-    // Fracture: the last point still carrying a tenth of the tensile strength.
-    let jf = (iu..c.len()).rev().find(|&i| c[i][1] >= 0.1 * rm).unwrap_or(iu);
-    r.work = Some(c[..=jf].windows(2).map(|w| (w[1][0] - w[0][0]) * (w[1][1] + w[0][1]) / 2.0).sum());
+    // Fracture: marked by you, else the point before a sudden drop (by 30 % of Rm or more from one point to
+    // the next, or below a tenth of Rm). A curve that ends while still loaded, or whose strain runs back
+    // (unloading), has no known fracture: no elongation after fracture and no work to fracture.
+    let drop = (iu + 1..c.len()).find(|&i| c[i - 1][1] - c[i][1] >= 0.3 * rm || c[i][1] < 0.1 * rm);
+    let back = (iu + 1..c.len()).find(|&i| c[i][0] < c[i - 1][0] - 1e-4 && c[i][1] > 0.1 * rm);
+    let jf = match (s.fracture, drop, back) {
+        (Some(at), ..) => { r.fracture = "set".into(); (0..c.len()).min_by(|&a, &b| (c[a][0] * 100.0 - at).abs().total_cmp(&(c[b][0] * 100.0 - at).abs())).unwrap_or(iu) }
+        (None, Some(d), b) if b.is_none_or(|b| b > d) => { r.fracture = "found".into(); d - 1 }
+        (None, _, Some(_)) => { r.notes.push("The strain runs back after the maximum (unloading?): no fracture is found, so no elongation after fracture or work to fracture. Mark the fracture if you know it.".into()); c.len() - 1 }
+        _ => { r.notes.push("The curve ends while still carrying load (cut short?): no fracture is found, so no elongation after fracture or work to fracture. Mark the fracture if you know it.".into()); c.len() - 1 }
+    };
+    let known = !r.fracture.is_empty();
+    if known { r.work = Some(c[..=jf].windows(2).map(|w| (w[1][0] - w[0][0]) * (w[1][1] + w[0][1]) / 2.0).sum()) }
     let mut marks = vec![];
     if let Some((m, b)) = fitted {
         let e0 = -b / m;
@@ -147,7 +162,9 @@ pub fn analyse(s: &Specimen, fit: [f64; 2]) -> Res {
             marks.push(("Rp0.2".to_string(), [x[0] * 100.0, x[1]]));
         } else { r.notes.push("The curve does not cross the 0.2 % offset line before the maximum: no proof stress.".into()) }
         r.ag = Some((pl(&c[iu]) * 100.0).max(0.0));
-        r.a = Some((pl(&c[jf]) * 100.0).max(0.0));
+        // A: the plastic strain at fracture from the curve (elastic part taken off), not a measurement of
+        // the broken specimen's gauge length.
+        if known { r.a = Some((pl(&c[jf]) * 100.0).max(0.0)) }
         // n and K: true stress against true plastic strain, from 0.2 % plastic strain to Ag.
         let pts: Vec<(f64, f64)> = c[..=iu].iter().filter_map(|p| {
             let e = p[0] - e0;
@@ -162,7 +179,7 @@ pub fn analyse(s: &Specimen, fit: [f64; 2]) -> Res {
         r.truec = thin(c[..=iu].iter().map(|p| { let e = p[0] - e0; [(1.0 + e).ln() * 100.0, p[1] * (1.0 + e)] }).filter(|p| p[0] >= 0.0), 300);
     } else { r.notes.push(format!("No straight part between {:.0} % and {:.0} % of Rm to fit the modulus: change the window.", fit[0] * 100.0, fit[1] * 100.0)) }
     marks.push(("Rm".into(), [c[iu][0] * 100.0, rm]));
-    marks.push(("Fracture".into(), [c[jf][0] * 100.0, c[jf][1]]));
+    if known { marks.push((if r.fracture == "set" { "Fracture (marked)" } else { "Fracture" }.into(), [c[jf][0] * 100.0, c[jf][1]])) }
     r.marks = marks;
     r.curve = thin(c[..=jf.min(c.len() - 1)].iter().map(|p| [p[0] * 100.0, p[1]]), 600);
     r

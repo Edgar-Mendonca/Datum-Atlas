@@ -228,7 +228,10 @@ pub fn search(pack: &Pack, peaks: &[[f64; 2]], lambda: f64, q: &Query) -> Result
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Fraction { pub cod: u32, pub name: String, pub weight: Option<f64>, pub line: Option<f64>, pub note: String }
+pub struct Fraction { pub cod: u32, pub name: String, pub weight: Option<f64>, pub line: Option<f64>, pub note: String,
+    /// The fractions are of the quantified phases only (another accepted phase has no peak of its own),
+    /// not of the whole mixture.
+    pub relative: bool }
 
 /// Rough weight fractions of the accepted phases by the reference intensity ratio method: for each,
 /// the measured intensity of the peak at its strongest line, divided by that line's calculated
@@ -240,7 +243,7 @@ pub fn fractions(pack: &Pack, peaks: &[[f64; 2]], lambda: f64, chosen: &[u32], t
     for &c in chosen {
         let Some(e) = pack.entries.iter().find(|e| e.cod == c) else { continue };
         let ls = lines_at(e, lambda, lo, hi);
-        let mut f = Fraction { cod: c, name: e.name.clone(), weight: None, line: None, note: String::new() };
+        let mut f = Fraction { cod: c, name: e.name.clone(), weight: None, line: None, note: String::new(), relative: false };
         // Its strongest line that has a measured peak, and that no other accepted phase claims.
         let others: Vec<f64> = chosen.iter().filter(|&&o| o != c).filter_map(|o| pack.entries.iter().find(|e| e.cod == *o)).flat_map(|o| lines_at(o, lambda, lo, hi).into_iter().filter(|l| l.2 >= 10.0).map(|l| l.0)).collect();
         let mut cands: Vec<&(f64, f64, f64)> = ls.iter().filter(|l| l.2 >= 20.0).collect();
@@ -258,7 +261,14 @@ pub fn fractions(pack: &Pack, peaks: &[[f64; 2]], lambda: f64, chosen: &[u32], t
         out.push((f, val));
     }
     let sum: f64 = out.iter().map(|x| x.1).sum();
-    out.into_iter().map(|(mut f, v)| { if sum > 0.0 && f.line.is_some() { f.weight = Some(v / sum * 100.0) } f }).collect()
+    let missing: Vec<String> = out.iter().filter(|x| x.0.line.is_none()).map(|x| x.0.name.clone()).collect();
+    out.into_iter().map(|(mut f, v)| {
+        if sum > 0.0 && f.line.is_some() {
+            f.weight = Some(v / sum * 100.0);
+            if !missing.is_empty() { f.relative = true; f.note = format!("Of the quantified phases only: {} could not be measured, so this is not the mixture's fraction.", missing.join(", ")) }
+        }
+        f
+    }).collect()
 }
 
 /// Phase identification of a measured pattern: its peaks (with the Peaks page's settings), the
@@ -350,5 +360,12 @@ pub mod t {
         let f = fractions(&pack, &peaks, lambda, &[1000017, 2300370], 0.15);
         let w: Vec<f64> = f.iter().map(|x| x.weight.unwrap()).collect();
         assert!((w[0] - 60.0).abs() < 3.0 && (w[1] - 40.0).abs() < 3.0, "{w:?}");
+        assert!(f.iter().all(|x| !x.relative));
+        // A third accepted phase with no peak of its own: the others are fractions of the quantified
+        // phases only, said so, and never 100 % of the mixture.
+        let other = pack.entries.iter().map(|e| e.cod).find(|c| *c != 1000017 && *c != 2300370 && fractions(&pack, &peaks, lambda, &[*c], 0.15)[0].line.is_none()).expect("a phase with no peak in this pattern");
+        let g = fractions(&pack, &peaks, lambda, &[1000017, 2300370, other], 0.15);
+        assert!(g.iter().filter(|x| x.weight.is_some()).all(|x| x.relative && x.note.contains("not the mixture")));
+        assert!(g.iter().any(|x| x.weight.is_none()));
     }
 }

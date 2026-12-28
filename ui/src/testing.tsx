@@ -8,10 +8,10 @@ import { Help } from "./help";
 import { makeMaterial } from "./lab";
 import { Graph, type Spec } from "./graph";
 
-export interface Specimen { name: string; x: string; y: string; shape: string; w: number; t: number; d: number; area: number; l0: number; on: boolean; data: [number, number][] }
+export interface Specimen { name: string; x: string; y: string; shape: string; w: number; t: number; d: number; area: number; l0: number; on: boolean; data: [number, number][]; fracture?: number | null }
 export interface Tensile { specimens: Specimen[]; fit: [number, number]; material: string }
 interface Res { name: string; on: boolean; points: number; area: number; e: number | null; rp02: number | null; rm: number | null; ag: number | null; a: number | null; work: number | null; n: number | null; k: number | null;
-  toe: number; curve: [number, number][]; truec: [number, number][]; marks: [string, [number, number]][]; notes: string[] }
+  toe: number; curve: [number, number][]; truec: [number, number][]; marks: [string, [number, number]][]; notes: string[]; fracture: string }
 interface Stat { key: string; name: string; unit: string; n: number; mean: number | null; sd: number | null; min: number | null; max: number | null }
 export interface TensileOut { rows: Res[]; stats: Stat[] }
 interface Cols { head: string[]; rows: (number | null)[][]; x: number; y: number; xk: string; yk: string; skipped: number }
@@ -106,7 +106,7 @@ export const TensilePage = () => {
             <Show when={res()}>{r => <Graph spec={curveSpec(r().rows, tru())} name={tru() ? "True stress-strain" : "Stress-strain"} ratio={0.58} fallback={<Curves rows={r().rows} tru={tru()} />} />}</Show>
             <p class="muted small">Open circles: Rp0.2; filled: Rm; small: fracture.</p></section>
           <section class="panel"><h2>Specimens</h2>
-            <div class="hscroll"><table class="ptable tspec"><thead><tr><th>On</th><th>Name</th><th>Points</th><th>Section</th><th>Gauge length</th><th>Columns</th><th /></tr></thead><tbody>
+            <div class="hscroll"><table class="ptable tspec"><thead><tr><th>On</th><th>Name</th><th>Points</th><th>Section</th><th>Gauge length</th><th>Columns</th><th title="Mark where the specimen broke (strain in %, as on the curve); empty: found from a sudden drop in the curve">Fracture at (%)</th><th /></tr></thead><tbody>
               <For each={T().specimens}>{(s, i) => <tr classList={{ off: !s.on }}>
                 <td><input type="checkbox" checked={s.on} onChange={e => edit(i(), v => { v.on = e.currentTarget.checked; })} /></td>
                 <td><i class="sw" style={{ background: CMP_COLORS[i() % CMP_COLORS.length] }} /><input value={s.name} onChange={e => edit(i(), v => { v.name = e.currentTarget.value; })} /></td>
@@ -114,11 +114,12 @@ export const TensilePage = () => {
                 <td>{s.shape === "round" ? `⌀ ${s.d} mm` : s.shape === "rect" ? `${s.w} × ${s.t} mm` : `${s.area} mm²`}</td>
                 <td>{s.x === "ext" ? `${s.l0} mm` : "–"}</td>
                 <td class="small">{XK.find(k => k[0] === s.x)?.[1]}, {YK.find(k => k[0] === s.y)?.[1]}</td>
+                <td><input type="number" class="tfrac" step="any" min="0" placeholder="found" value={s.fracture ?? ""} onChange={e => { const v = e.currentTarget.value.trim(); edit(i(), x => { x.fracture = v === "" || !(+v >= 0) ? null : +v; }); }} /></td>
                 <td><button class="lnk" title="Remove this specimen" onClick={() => save(t => { t.specimens.splice(i(), 1); })}>✕</button></td></tr>}</For></tbody></table></div></section>
         </div>
         <Show when={res()}>{r => <section class="panel"><h2>Results <Help k="tresults" /></h2>
           <div class="hscroll"><table class="ptable tres"><thead><tr><th>Specimen</th><For each={KEYS}>{k => <th>{k[1]}{k[2] ? ` (${k[2]})` : ""}</th>}</For></tr></thead><tbody>
-            <For each={r().rows}>{x => <tr classList={{ off: !x.on }}><td>{x.name}</td><For each={KEYS}>{k => <td>{fx(x[k[0]] as number | null, k[3])}</td>}</For></tr>}</For>
+            <For each={r().rows}>{x => <tr classList={{ off: !x.on }}><td>{x.name}{x.fracture === "set" ? <span class="muted small"> (fracture marked)</span> : !x.fracture && x.rm != null ? <span class="muted small"> (no fracture found)</span> : ""}</td><For each={KEYS}>{k => <td>{fx(x[k[0]] as number | null, k[3])}</td>}</For></tr>}</For>
             <For each={[["Mean", "mean"], ["Standard deviation", "sd"], ["Lowest", "min"], ["Highest", "max"]] as const}>{([l, f]) => <tr class="stat"><td>{l}</td><For each={KEYS}>{k => <td>{fx(r().stats.find(s => s.key === k[0])?.[f], k[3])}</td>}</For></tr>}</For>
           </tbody></table></div>
           <For each={r().rows.filter(x => x.notes.length)}>{x => <p class="small tnote"><b>{x.name}:</b> {[...new Set(x.notes)].join(" ")}</p>}</For>

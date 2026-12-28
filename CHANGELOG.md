@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.33 — 2026-12-28
+
+The third of four releases that fix what could mislead (PLAN-0.10): testing and diffraction.
+
+**Tensile tests**
+- **Fracture is found, marked or not known.** It was taken as the last point carrying a tenth of the tensile strength, so a curve cut short, or one that unloads, was given a fracture. Now fracture is the point before a sudden drop in the curve; a curve that ends while still loaded, or whose strain runs back, has no fracture, and its elongation after fracture and work to fracture are left blank with a note.
+- **Mark the fracture yourself** in the specimen list (*Fracture at (%)*); the result says *fracture marked*.
+- A is named for what it is: the plastic strain at fracture from the curve, not a measurement of the broken gauge length.
+
+**Fatigue and creep**
+- **Run-outs count.** With run-outs, Basquin's law is fitted with them as lives longer than tested (a censored fit by maximum likelihood, life as the random variable), instead of dropping them; the page says so and gives the scatter.
+- **Larson–Miller C** is searched for only when the tests span two temperatures or more (at one temperature any C fits as well, so 20 is used), and the page says when a wide range of C fits almost as well.
+
+**Diffraction**
+- A **CIF** that names a space group but lists no symmetry operations is refused: its atoms cannot be placed, and the pattern would be wrong. With neither, it is taken as P1 with a note.
+- **Phase fractions**: when an accepted phase has no peak of its own, the others are marked *rel.*, fractions of the quantified phases only, not of the mixture.
+
+**Checked**
+- Engine tests: the example's fracture found; a curve cut short with no fracture, A or work; a marked fracture used; an unloading curve noted; a censored fit with run-outs near the true exponent, the plain fit without them; creep at one temperature keeps C = 20; a CIF naming Fm-3m without operations refused, P1 and an unnamed one read; a phase with no own peak makes the others relative.
+- UI tests: the fracture box on each specimen, the examples' fractures found, a marked fracture used and said.
+
 ## 0.3.32 — 2026-12-28
 
 The second of four releases that fix what could mislead (PLAN-0.10): EBSD and DIC.

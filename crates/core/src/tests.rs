@@ -1364,3 +1364,69 @@ fn by_grain_uses_the_whole_grain_and_skips_flat_traces() {
     assert!(l.grains.iter().all(|r| r.valid > 0.0 && r.valid <= 100.0 && r.spread.is_finite()));
     assert!(l.notes.iter().any(|n| n.contains("stretched over the map")));
 }
+
+// 0.3.33 Trust 3 (PLAN-0.10, audit A13, A14, A15, A16).
+
+#[test]
+fn tensile_fracture_is_found_marked_or_not_known() {
+    use crate::tensile::*;
+    let t = example();
+    let full = analyse(&t.specimens[0], t.fit);
+    assert_eq!(full.fracture, "found");
+    assert!(full.a.is_some() && full.work.is_some());
+    // Cut short before it broke: no fracture, no A, no work, and a note.
+    let mut cut = t.specimens[0].clone();
+    let n = cut.data.len();
+    cut.data.truncate(n * 3 / 4);
+    let c = analyse(&cut, t.fit);
+    assert!(c.fracture.is_empty() && c.a.is_none() && c.work.is_none() && c.rm.is_some());
+    assert!(c.notes.iter().any(|x| x.contains("still carrying load")));
+    assert!(!c.marks.iter().any(|m| m.0.starts_with("Fracture")));
+    // Marked by you: A at the marked strain.
+    cut.fracture = Some(20.0);
+    let m = analyse(&cut, t.fit);
+    assert_eq!(m.fracture, "set");
+    assert!(m.a.is_some_and(|a| a > 10.0 && a < 20.0), "{:?}", m.a);
+    // Unloading after the maximum: the strain runs back.
+    let mut un = t.specimens[0].clone();
+    let k = un.data.len() * 3 / 4;
+    un.data.truncate(k);
+    let last = un.data[k - 1];
+    for i in 1..20 { un.data.push([last[0] - i as f64 * 0.02, last[1] * (1.0 - i as f64 * 0.02)]) }
+    assert!(analyse(&un, t.fit).notes.iter().any(|x| x.contains("unloading")));
+}
+
+#[test]
+fn fatigue_run_outs_are_fitted_as_longer_lives_and_creep_c_needs_temperatures() {
+    use crate::lab::*;
+    // Broken specimens on σa = 1000 (2N)^−0.1 with scatter; run-outs at 10⁷ cycles at low stress.
+    let mut l = Lab { fat_at: 1e7, ..Default::default() };
+    for (k, s) in [600.0, 560.0, 520.0, 480.0, 450.0, 420.0].iter().enumerate() {
+        let n2: f64 = (1000.0f64 / s).powf(10.0) * if k % 2 == 0 { 1.4 } else { 0.7 };
+        l.fatigue.push(FatPoint { s: *s, n: n2 / 2.0, runout: false });
+    }
+    for s in [190.0, 185.0] { l.fatigue.push(FatPoint { s, n: 5e6, runout: true }) }
+    let o = fatigue(&l);
+    assert!(o.censored && o.note.contains("run-out"), "{}", o.note);
+    assert!(o.b.is_some_and(|b| b < -0.05 && b > -0.2), "{:?}", o.b);
+    // Without run-outs, the plain fit as before.
+    l.fatigue.retain(|p| !p.runout);
+    assert!(!fatigue(&l).censored);
+    // Creep: all at one temperature, C is not searched for.
+    let mut c = Lab { lmp_c: 0.0, ..Default::default() };
+    for (s, h) in [(200.0, 100.0), (150.0, 1000.0), (110.0, 10000.0)] { c.creep.push(CreepPoint { s, t: 600.0, h }) }
+    let r = creep(&c);
+    assert!(!r.found && r.c == Some(20.0) && r.note.contains("one temperature"), "{:?} {}", r.c, r.note);
+}
+
+#[test]
+fn a_cif_naming_a_space_group_needs_its_operations() {
+    let body = "_cell_length_a 4.0\n_cell_length_b 4.0\n_cell_length_c 4.0\nloop_\n_atom_site_label\n_atom_site_type_symbol\n_atom_site_fract_x\n_atom_site_fract_y\n_atom_site_fract_z\nNa1 Na 0 0 0\nCl1 Cl 0.5 0.5 0.5\n";
+    let named = format!("data_x\n_symmetry_space_group_name_H-M 'F m -3 m'\n{body}");
+    let e = crate::cif::parse(&named, "x.cif").unwrap_err();
+    assert!(e.contains("Fm-3m") && e.contains("symmetry operations"), "{e}");
+    let p1 = format!("data_x\n_symmetry_space_group_name_H-M 'P 1'\n{body}");
+    assert!(crate::cif::parse(&p1, "x.cif").is_ok());
+    let none = format!("data_x\n{body}");
+    assert!(crate::cif::parse(&none, "x.cif").is_ok());
+}

@@ -184,8 +184,16 @@ pub fn parse(text: &str, name: &str) -> Result<Phase, String> {
         for row in v.chunks(h.len()) { if let Some(s) = row.get(p) { ops.push(symop(s)?) } }
     } else if let Some(s) = tag("_space_group_symop_operation_xyz").or_else(|| tag("_symmetry_equiv_pos_as_xyz")) { ops.push(symop(&s)?) }
     if ops.is_empty() {
+        // Without symmetry operations only P1 is safe: a named space group would need its operations to
+        // place the atoms, and taking the listed atoms alone would give a wrong cell content and pattern.
+        let named = tag("_space_group_name_h-m_alt").or_else(|| tag("_symmetry_space_group_name_h-m")).map(|v| v.replace(['\'', '"', ' '], "")).filter(|v| !v.is_empty() && v != "?" && v != ".");
+        let number = num("_space_group_it_number").or_else(|| num("_symmetry_int_tables_number"));
+        let p1 = named.as_deref().is_some_and(|v| v.eq_ignore_ascii_case("P1")) || number == Some(1.0);
+        if !p1 && (named.is_some() || number.is_some()) {
+            return Err(format!("The file names space group {} but lists no symmetry operations, so its atoms cannot be placed: the cell content and the pattern would be wrong. Export the CIF with its symmetry operations (_space_group_symop_operation_xyz).", named.unwrap_or_else(|| format!("number {}", number.unwrap_or(0.0)))));
+        }
         ops.push(([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3]));
-        notes.push("The file lists no symmetry operations: the atoms are taken as they are (space group P1). If it names a space group, export the CIF with its symmetry operations.".into());
+        notes.push(if p1 { "Space group P1: the atoms are taken as they are.".into() } else { "The file names no space group and lists no symmetry operations: the atoms are taken as they are (P1). If the structure has symmetry, its pattern is wrong.".to_string() });
     }
     // Atom sites.
     let (_, (h, v)) = column(&["_atom_site_fract_x"]).ok_or("No atom positions (_atom_site_fract_x) in this file.")?;

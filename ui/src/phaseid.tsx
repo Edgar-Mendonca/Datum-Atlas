@@ -11,7 +11,7 @@ import { patterns } from "./xrd";
 
 interface Status { present: boolean; entries?: number; date?: string; want: string; size?: number; error?: string }
 interface Hit { cod: number; name: string; formula: string; sg: string; score: number; found: number; strong: number; explained: number; shift: number; density: number; lines: [number, number][] }
-interface Res { hits: Hit[]; chosen: { cod: number; name: string; formula: string; sg: string; lines: [number, number][] }[]; fractions: { cod: number; name: string; weight: number | null; line: number | null; note: string }[]; peaks: [number, number][]; lambda: number; x: number[]; y: number[]; notes: string[] }
+interface Res { hits: Hit[]; chosen: { cod: number; name: string; formula: string; sg: string; lines: [number, number][] }[]; fractions: { cod: number; name: string; weight: number | null; line: number | null; note: string; relative: boolean }[]; peaks: [number, number][]; lambda: number; x: number[]; y: number[]; notes: string[] }
 
 const COLORS = ["#6C4AB6", "#009E73", "#D55E00", "#0072B2", "#CC79A7", "#56B4E9"];
 const fx = (v: number | null | undefined, d = 1) => v == null || !Number.isFinite(v) ? "–" : v.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -82,7 +82,7 @@ export const PhaseIdPage = () => {
               <h3>Accepted phases</h3>
               <Show when={res()?.fractions.length} fallback={<p class="muted small">Accept the candidate that fits best; the search then looks for what is left.</p>}>
                 <table class="ptable pfrac"><thead><tr><th>Phase</th><th>Weight %</th><th></th></tr></thead>
-                  <tbody><For each={res()!.fractions}>{(f, k) => <tr><td><i class="pdot" style={{ background: COLORS[k() % COLORS.length] }} />{f.name} <span class="muted small">COD {f.cod}</span><Show when={f.note}><div class="muted small">{f.note}</div></Show></td><td>{fx(f.weight)}</td><td><button class="lnk" onClick={() => drop(f.cod)}>Remove</button></td></tr>}</For></tbody></table>
+                  <tbody><For each={res()!.fractions}>{(f, k) => <tr><td><i class="pdot" style={{ background: COLORS[k() % COLORS.length] }} />{f.name} <span class="muted small">COD {f.cod}</span><Show when={f.note}><div class="muted small">{f.note}</div></Show></td><td class="pfw">{fx(f.weight)}{f.relative ? <span class="muted small" title="Of the quantified phases only"> rel.</span> : ""}</td><td><button class="lnk" onClick={() => drop(f.cod)}>Remove</button></td></tr>}</For></tbody></table>
                 <p class="muted small">Rough fractions by the reference intensity ratio, from each phase's strongest line of its own; preferred orientation and overlaps make them approximate.</p>
               </Show>
             </section>

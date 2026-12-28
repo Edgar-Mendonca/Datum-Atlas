@@ -940,6 +940,15 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   await goTo(p, "Strain maps"); await p.waitForTimeout(300);
   check("strain maps say they are small strains", (await p.textContent(".page")).includes("small (infinitesimal)"));
 
+  // 0.3.33 Trust 3: fracture found or marked on the tensile page.
+  await goTo(p, "Tensile"); await p.waitForTimeout(300);
+  if (!(await p.$(".tspec .tfrac"))) { await p.click(".texample"); await p.waitForTimeout(800); }
+  check("each specimen has a place to mark its fracture", (await p.$$(".tspec .tfrac")).length >= 1);
+  check("the examples' fractures are found from the curve", !(await p.textContent(".tres")).includes("no fracture found"));
+  await p.fill(".tspec .tfrac >> nth=0", "15"); await p.press(".tspec .tfrac >> nth=0", "Tab"); await p.waitForTimeout(600);
+  check("a fracture you mark is used and said", (await p.textContent(".tres")).includes("fracture marked"));
+  await p.fill(".tspec .tfrac >> nth=0", ""); await p.press(".tspec .tfrac >> nth=0", "Tab"); await p.waitForTimeout(600);
+
   // 0.3.30 Access: the ribbon collapses (Ctrl+F1, double-click a tab, ⌃), shortcuts in tooltips, names for every
   // button, F6 between the regions, visible focus, the least-used groups fold first, every page fits a laptop screen.
   await goTo(p, "Charts"); await p.waitForTimeout(200);

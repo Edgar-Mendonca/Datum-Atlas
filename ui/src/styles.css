@@ -1124,3 +1124,4 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .sourcespage .qcount { margin-top: 6px; } .sourcespage .qcount .qlev { margin-left: 8px; font-size: 11px; }
 .srules { margin: 4px 0 10px; }
 .ecogap { border-left: 3px solid var(--amber, #C98A12); padding-left: 8px; }
+.tenspage .tspec input.tfrac { width: 80px; }
