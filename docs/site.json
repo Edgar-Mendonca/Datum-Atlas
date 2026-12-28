@@ -163,7 +163,7 @@
       ]
     },
     {
-      "v": "0.5.x",
+      "v": "0.5.0",
       "title": "Lab campaigns",
       "when": "Later",
       "items": [
@@ -171,7 +171,7 @@
       ]
     },
     {
-      "v": "0.6.x",
+      "v": "0.6.0",
       "title": "Material models and integrity",
       "when": "Later",
       "items": [
@@ -179,7 +179,7 @@
       ]
     },
     {
-      "v": "0.7.x",
+      "v": "0.7.0",
       "title": "Metallurgy",
       "when": "Later",
       "items": [
@@ -187,7 +187,7 @@
       ]
     },
     {
-      "v": "0.8.x",
+      "v": "0.8.0",
       "title": "Diffraction 4 and structures in 3D",
       "when": "Later",
       "items": [
