@@ -57,7 +57,7 @@ On the way: heat treatment and phase diagrams.
 
 ## Features (0.3.30)
 
-- **About 250 materials** from every family: metals, polymers, elastomers, ceramics and glasses, composites, foams and natural materials. **Every value has a reference**, compiled from open and public sources only (government handbooks, NIST, USGS, the Wood Handbook, open datasets, university notes, producers' datasheets and typical textbook ranges). No proprietary database is used. Gaps stay gaps, never zero. 73 values are checked against published datasheets so far (marked ✓).
+- **About 250 materials** from every family: metals, polymers, elastomers, ceramics and glasses, composites, foams and natural materials. **Every value has a reference**, compiled from open and public sources only (government handbooks, NIST, USGS, the Wood Handbook, open datasets, university notes, producers' datasheets and typical textbook ranges). No proprietary database is used. Gaps stay gaps, never zero. 30 values are checked against published datasheets so far (marked ✓); the rest are typical ranges with their reference.
 - **Durability ratings** for every material (water, acids, alkalis, sunlight, fire), and fatigue strength and resistivity for the metals.
 - **25 design goals and 52 performance indices**, low-carbon and low-energy ones among them. A goal sets the axes, draws the selection line of the right slope through the best materials, adds the limits it needs and ranks the results; goals with two constraints set up two charts. “Why?” explains the function, constraint, objective and free variable. An **index builder** makes your own.
 - **Formula properties and axes**: define σy/ρ or any formula of the properties; it is calculated for every material, with its range, and works in charts, limits and tables.
@@ -96,7 +96,7 @@ On the way: heat treatment and phase diagrams.
 
 ## Coming next
 
-0.3.31 Heat treatment and phase diagrams. 0.4.0 Research depth 1: DIC and EBSD together. 0.4.1 Research depth 2: active slip systems. 0.4.2 Research depth 3: slip bands and strain steps. 0.4.3 Research depth 4: dislocations and boundaries. 0.4.5 Elastic constants. Then the 0.4 series, step by step. See Help › Roadmap in the app, or [docs/MEMORY.md](docs/MEMORY.md).
+0.3.31 Trust 1: selection and eco. 0.3.32 Trust 2: EBSD and DIC. 0.3.33 Trust 3: testing and diffraction. 0.3.34 Trust 4: project safety. 0.3.35 Heat treatment 1: steels. 0.4.0 Foundation. Then the research series, lab campaigns, material models and metallurgy. See Help › Roadmap in the app, or [docs/MEMORY.md](docs/MEMORY.md).
 
 ## Command line
 

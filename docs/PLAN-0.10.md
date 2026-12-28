@@ -1,6 +1,6 @@
 # PLAN-0.10: Trust first (the deep audit of 0.3.30)
 
-Written 2026-12-28, before any work. Feedback → diagnosis → proposal → questions (FAMILY §10). Nothing here is built until the questions are answered.
+Written 2026-12-28, before any work. **Answered the same day (§7).** Feedback → diagnosis → proposal → questions (FAMILY §10). Nothing here is built until the questions are answered.
 
 ## 1. Feedback
 
@@ -102,3 +102,11 @@ Every fix starts with a failing test that shows the problem, then the fix, then 
 4. **Window:** keep the current modules and add a project explorer with the foundation (recommended), or regroup into new workspaces as the audit proposes?
 5. **After the foundation, which first:** the EBSD–DIC flagship, lab campaigns with SHPB, material cards for Datum Mesh, or failure investigation?
 6. **Updates:** sign the release manifest with a key kept as a GitHub secret, so the app refuses an installer that does not match (recommended)?
+
+## 7. Answers (2026-12-28)
+
+1–5: agreed as recommended. After the foundation: EBSD–DIC first, then lab campaigns, material models for Datum Mesh, failure investigation.
+
+6: deferred. Every Datum app (Plan, Plot, Mesh, Flow, Atlas) checks only the installer's SHA-256 from the same release. Signing the release manifest is to be decided once in the family hub and done in all apps together, not in Atlas alone.
+
+The roadmap is in MEMORY §3 and `docs/site.json`.

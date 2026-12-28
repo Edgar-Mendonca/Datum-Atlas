@@ -60,63 +60,79 @@
   "roadmap": [
     {
       "v": "0.3.31",
-      "title": "Heat treatment 1: steels",
+      "title": "Trust 1: selection and eco",
       "when": "Next",
       "items": [
-        "A steel's transformation temperatures, hardenability and Jominy curve from its composition; tempering."
+        "Ranks only where there is an index, one stated policy for ranges, a known subtotal instead of a missing value counted as zero, substitutes that respect the index's direction; data counts generated from the data; a quality level on every value."
       ]
     },
     {
       "v": "0.3.32",
-      "title": "Heat treatment 2: welding",
+      "title": "Trust 2: EBSD and DIC",
       "when": "Soon",
       "items": [
-        "Carbon equivalents, preheat, weld cooling time and heat-affected zone hardness."
+        "Rectangular grids and origins kept, an unknown crystal symmetry blocks crystal results, robust DIC grids and masks, strain measures labelled, grain orientation from the whole grain."
       ]
     },
     {
       "v": "0.3.33",
-      "title": "Phase diagrams 1",
+      "title": "Trust 3: testing and diffraction",
       "when": "Soon",
       "items": [
-        "Binary phase diagrams from published thermodynamic assessments, with the lever rule."
+        "Fracture and other test events you confirm, fatigue run-outs, checked creep fits; CIF symmetry resolved or flagged, honest phase fractions."
       ]
     },
     {
       "v": "0.3.34",
-      "title": "Phase diagrams 2",
+      "title": "Trust 4: project safety",
       "when": "Soon",
       "items": [
-        "Iron–carbon and more systems; cooling an alloy; a steel on its diagram."
+        "Stable database ids and the data a project used kept with it, a report of any repair, size limits on files, settings kept per project."
+      ]
+    },
+    {
+      "v": "0.3.35",
+      "title": "Heat treatment 1: steels",
+      "when": "Soon",
+      "items": [
+        "The verified parts: transformation temperatures, the tempering parameter, compositions; hardenability, Jominy and tempered hardness once their papers are read."
       ]
     },
     {
       "v": "0.4.0",
-      "title": "Research depth 1: DIC and EBSD together",
+      "title": "Foundation",
       "when": "Soon",
       "items": [
-        "Point-pair alignment of DIC onto EBSD, DIC masks and finite strain, a tensor toolkit."
+        "Materials with conditions, batches and specimens; several images, maps and fields per project; project file v2 with migration; a curated pack of about 50 checked conditions."
       ]
     },
     {
       "v": "0.4.1",
-      "title": "Research depth 2: active slip systems",
+      "title": "Research 1: DIC and EBSD together",
+      "when": "Soon",
+      "items": [
+        "Point-pair alignment of DIC onto EBSD with residuals, DIC masks and finite strain, a tensor toolkit."
+      ]
+    },
+    {
+      "v": "0.4.2",
+      "title": "Research 2: active slip systems",
       "when": "Soon",
       "items": [
         "A grain inspector, slip bands matched to traces, the relative displacement ratio."
       ]
     },
     {
-      "v": "0.4.2",
-      "title": "Research depth 3: slip bands and strain steps",
+      "v": "0.4.3",
+      "title": "Research 3: slip bands and strain steps",
       "when": "Soon",
       "items": [
         "Slip bands found automatically; several DIC strain steps in one experiment."
       ]
     },
     {
-      "v": "0.4.3",
-      "title": "Research depth 4: dislocations and boundaries",
+      "v": "0.4.4",
+      "title": "Research 4: dislocations and boundaries",
       "when": "Soon",
       "items": [
         "GND density, misorientation to the grain mean, distance to boundaries, Σ boundary labels, more slip systems."
@@ -135,7 +151,7 @@
       "title": "Fit and statistics",
       "when": "Soon",
       "items": [
-        "Fit any table with uncertainties, statistics and t-tests, supply risk."
+        "Fit any table with uncertainties, statistics and t-tests."
       ]
     },
     {
@@ -147,11 +163,35 @@
       ]
     },
     {
-      "v": "0.5.0",
-      "title": "Diffraction 4: refinement",
+      "v": "0.5.x",
+      "title": "Lab campaigns",
       "when": "Later",
       "items": [
-        "Le Bail fitting, then Rietveld refinement with fit statistics, validated against public reference data."
+        "Test campaigns and specimens, confirmed test events, censored fatigue, Charpy and fracture toughness, split-Hopkinson bar signals."
+      ]
+    },
+    {
+      "v": "0.6.x",
+      "title": "Material models and integrity",
+      "when": "Later",
+      "items": [
+        "Material model cards fitted from tests and sent to Datum Mesh with their valid range; a failure-investigation workspace with evidence and hypotheses."
+      ]
+    },
+    {
+      "v": "0.7.x",
+      "title": "Metallurgy",
+      "when": "Later",
+      "items": [
+        "Welding, phase diagrams with the open thermodynamics library, CCT and TTT diagrams, data at temperature."
+      ]
+    },
+    {
+      "v": "0.8.x",
+      "title": "Diffraction 4 and structures in 3D",
+      "when": "Later",
+      "items": [
+        "Whole-pattern refinement; 3D representative volumes."
       ]
     },
     {
@@ -159,7 +199,7 @@
       "title": "Stable",
       "when": "Goal",
       "items": [
-        "About 1,000 materials with pictures and microstructures, and a signed installer."
+        "Checked data packs, every method with its benchmark, about 1,000 materials."
       ]
     }
   ]

@@ -190,6 +190,7 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 | 2026-11-02 | The whole repository is public text: docs, plans, MEMORY and code comments never name commercial products or say Atlas copies, combines, replaces or targets one; file-format names only where they name a file Atlas reads or writes. Kept on purpose: the blocklist in `db.rs` (`BARRED`) and its test, which make the build refuse those sites as sources | Hub FAMILY §13; the blocklist enforces the open-sources rule. |
 | 2026-12-13 | A clearer window before more features (PLAN-0.8): 0.3.26 Home, 0.3.27 find your way, 0.3.28 icons, 0.3.29 guidance, 0.3.30 access; Heat treatment moves to 0.3.31 (the user: "UI first, go with your recommendations") | The other family apps moved ahead on the home page, workflow steps, icons and access; new modules should be built in the new shape. |
 | 2026-12-27 | Heat treatment as one module in four releases (PLAN-0.9 §8): 0.3.31 steels and tempering, 0.3.32 welding, 0.3.33–0.3.34 phase diagrams with the bundled Python and an open thermodynamics library (parameters typed by us from published assessments); typical compositions for the 39 ferrous materials; CCT/TTT later | The user's answers: "Python bundles are much quicker at doing all this rather than us building everything from scratch". |
+| 2026-12-28 | Trust first (PLAN-0.10): four releases of fixes from the deep audit before new modules; heat treatment ships only verified parts (0.3.35); quality levels on every value; keep the current modules and add a project explorer with the 0.4.0 foundation; signed updates later, family-wide | The audit found results that can mislead; the user agreed to 1–5 and wants update signing done once for every app through the hub. |
 | 2026-12-13 | "Grading" means a graded look: the main action strong (filled), the others lighter (outlined, then a link); steps green when done, faded when waiting. Not colour gradients. | The user, after a picture of both. |
 
 ---
@@ -236,21 +237,25 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 | **0.3.28** | Icons (PLAN-0.8 3/5) | `ui/index.html` sprite: Plan's two-tone symbols for the 84 shared names (blue accents turned Violet), Atlas's own with `--ic-*` fills, 26 new (module and page icons); `--ic-*` in `styles.css` (light, dark, white on the File bar); every module and page icon distinct (`modules.ts`) | ✅ |
 | **0.3.29** | Guidance (PLAN-0.8 4/5) | `ui/src/guide.tsx`: `GuideCard` above the page (a waiting page's card with Go to, from `step()` and `needs()` in `side.tsx`; else the module's hint with the page's first two `ACTS`, closed with × or for good in localStorage), `status()` words in the status bar, `gettingStarted(module)` with `DOES` (one line per page, `modules.ts`); Help › Show Hints Again; `.content` is a column | ✅ |
 | **0.3.30** | Access (PLAN-0.8 5/5) | `ribbon.tsx`: `ribbonMin` (localStorage "ribbon-min"), peek over the page, ⌃ `.ribmin`, double-click a tab; `KEYS`/`tipOf` put shortcuts in tooltips; `aria-label` on every `B`, `role="group"` per `G`, `low` groups fold first in `fitRibbon`. `main.tsx`: Ctrl+F1, F6/Shift+F6 `region()` over tabs, ribbon, sidebar, page. `side.tsx`: aria names, `aria-current` on the open page. `:focus-visible` outlines. UI test: every page at 1366×768 and 1280×720 | ✅ |
-| 0.3.31 | Heat treatment 1: steels | The Heat treatment module: a steel's composition (typed, or from the library's steels and cast irons, which get typical compositions), Ac1, Ac3, Ms, Bs, hardenability (ideal critical diameter), a Jominy curve, as-quenched hardness; tempering parameter and tempered hardness. |🔜 |
-| 0.3.32 | Heat treatment 2: welding | Carbon equivalents, preheat, cooling time t8/5, HAZ hardness; your own tempering data fitted. | ⬜ |
-| 0.3.33 | Phase diagrams 1 | Binary diagrams from published assessments, solved in the bundled Python; the lever rule; Cu–Ni, Pb–Sn, Al–Si, Ag–Cu. | ⬜ |
-| 0.3.34 | Phase diagrams 2 | Fe–C, Al–Cu, Cu–Zn, Al–Mg and more where possible; cooling an alloy (equilibrium and Scheil); the steel on Fe–C. | ⬜ |
-| 0.4.0 | Research depth 1: DIC and EBSD together | Point-pair alignment of DIC onto EBSD, DIC masks and finite strain, a tensor toolkit. | ⬜ |
-| 0.4.1 | Research depth 2: active slip systems | A grain inspector, slip bands matched to traces, the relative displacement ratio. | ⬜ |
-| 0.4.2 | Research depth 3: slip bands and strain steps | Slip bands found automatically; several DIC strain steps in one experiment. | ⬜ |
-| 0.4.3 | Research depth 4: dislocations and boundaries | GND density, misorientation to the grain mean, distance to boundaries, Σ boundary labels, more slip systems. | ⬜ |
-| 0.4.4 | (X-ray: moved to the Diffraction series 0.3.23–0.3.25 and 0.5.x) | | — |
+| 0.3.31 | Trust 1: selection and eco | Ranks only where there is an index, one stated policy for ranges, a known subtotal instead of a missing value counted as zero, substitutes that respect the index's direction; data counts generated from the data; a quality level on every value. | 🔜 |
+| 0.3.32 | Trust 2: EBSD and DIC | Rectangular grids and origins kept, an unknown crystal symmetry blocks crystal results, robust DIC grids and masks, strain measures labelled, grain orientation from the whole grain. | ⬜ |
+| 0.3.33 | Trust 3: testing and diffraction | Fracture and other test events you confirm, fatigue run-outs, checked creep fits; CIF symmetry resolved or flagged, honest phase fractions. | ⬜ |
+| 0.3.34 | Trust 4: project safety | Stable database ids and the data a project used kept with it, a report of any repair, size limits on files, settings kept per project. | ⬜ |
+| 0.3.35 | Heat treatment 1: steels | The verified parts: transformation temperatures, the tempering parameter, compositions; hardenability, Jominy and tempered hardness once their papers are read. | ⬜ |
+| 0.4.0 | Foundation | Materials with conditions, batches and specimens; several images, maps and fields per project; project file v2 with migration; a curated pack of about 50 checked conditions. | ⬜ |
+| 0.4.1 | Research 1: DIC and EBSD together | Point-pair alignment of DIC onto EBSD with residuals, DIC masks and finite strain, a tensor toolkit. | ⬜ |
+| 0.4.2 | Research 2: active slip systems | A grain inspector, slip bands matched to traces, the relative displacement ratio. | ⬜ |
+| 0.4.3 | Research 3: slip bands and strain steps | Slip bands found automatically; several DIC strain steps in one experiment. | ⬜ |
+| 0.4.4 | Research 4: dislocations and boundaries | GND density, misorientation to the grain mean, distance to boundaries, Σ boundary labels, more slip systems. | ⬜ |
 | 0.4.5 | Elastic constants | Single-crystal elastic constants: moduli by direction, also per EBSD grain. | ⬜ |
-| 0.4.6 | Fit and statistics | Fit any table with uncertainties, statistics and t-tests, supply risk. | ⬜ |
+| 0.4.6 | Fit and statistics | Fit any table with uncertainties, statistics and t-tests. | ⬜ |
 | 0.4.7 | Simulation export | Grain maps written as crystal-plasticity simulation input. | ⬜ |
-| later | Pending from PLAN-0.4.0 | Display and export, processes by alloy type, metal and polymer grades and checks, equivalent designations, hybrids, restricted and critical substances; fracture; mesh export to Datum Mesh; download-on-demand data; HDF5 and makers' formats; 3D | ⬜ |
-| 0.4.0 | Data at temperature | Properties against temperature, simple curves, more processes with process charts, material cards for simulation | ⬜ |
-| 1.0.0 | Stable | ~1,000 materials with pictures, signed installer | ⬜ |
+| 0.5.x | Lab campaigns | Test campaigns and specimens, confirmed test events, censored fatigue, Charpy and fracture toughness, split-Hopkinson bar signals. | ⬜ |
+| 0.6.x | Material models and integrity | Material model cards fitted from tests and sent to Datum Mesh with their valid range; a failure-investigation workspace with evidence and hypotheses. | ⬜ |
+| 0.7.x | Metallurgy | Welding, phase diagrams with the open thermodynamics library, CCT and TTT diagrams, data at temperature. | ⬜ |
+| 0.8.x | Diffraction 4 and structures in 3D | Whole-pattern refinement; 3D representative volumes. | ⬜ |
+| later | Pending | Display and export, processes by alloy type, grades and equivalent designations, hybrids, restricted and critical substances; signed updates for the whole Datum family (decided in the hub). | ⬜ |
+| 1.0.0 | Stable | Checked data packs, every method with its benchmark, about 1,000 materials. | ⬜ |
 
 ---
 
@@ -723,11 +728,12 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 - Answers recorded (PLAN-0.9 §8). Started 0.3.31 (work in progress, not released): `heat.rs` (Andrews Ac1, Ac3 and Ms; Steven–Haynes Ms and Bs; Hollomon–Jaffe; DI, Jominy and tempered hardness drafted), `heat.tsx` (Steel and Tempering pages), the module in the sidebar, help cards, two icons; `Material.comp` with checks, compositions for 28 of the 39 ferrous materials from NBS Monograph 88, NIST and NASA reports (shown on the datasheet); source kind "paper".
 - Not confirmed from a primary source (so not to be released as is): Grossmann's base DI and multiplying factors, Just's Jominy equation, the martensite-hardness formulas, Grange–Hribal–Porter's tables, the bar diameter from DI and H. The papers are paywalled or on hosts this network refuses. The 11 missing compositions need makers' or foundries' datasheets on hosts not allowed here. Waiting for the user's decision.
 - The user sent a deep audit of 0.3.30 (score 51/100, 28 findings A01–A28, a long-term strategy). Spot-checked A01, A03, A07 and A09 against the code: all confirmed. Wrote [PLAN-0.10.md](PLAN-0.10.md): trust first (four releases of fixes: selection and eco, EBSD and DIC, testing and diffraction, project safety), then heat treatment's verified parts, then the 0.4.0 foundation (material, condition, specimen, many assets, project file v2); six questions. The audit names commercial products; none of that goes into the repository.
-- A helper agent is moving CI to Linux and Windows only (macOS failed).
+- A helper agent moved CI to Linux and Windows only (macOS failed).
+- Answers to PLAN-0.10: 1–5 as recommended (EBSD–DIC first after the foundation); signed updates deferred to a family-wide change in the hub, for all apps at once (every Datum app checks only a SHA-256 today). Roadmap rewritten: 0.3.31–0.3.34 trust, 0.3.35 heat treatment, 0.4.0 foundation, 0.4.1–0.4.7 research, 0.5 lab, 0.6 models and integrity, 0.7 metallurgy, 0.8 refinement and 3D.
 
 ## 5. Known limits and next steps
 
-**Next:** 0.3.31 Heat treatment 1: steels (PLAN-0.9).
+**Next:** 0.3.31 Trust 1: selection and eco (PLAN-0.10).
 
 **Not yet checked on a real Windows PC:** printing/Save as PDF in WebView2, PNG export fonts (SVG drawn as an image may fall back from IBM Plex), the user database path, the updater install.
 

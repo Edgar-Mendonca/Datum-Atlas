@@ -115,7 +115,7 @@ export const FEATURES: Feature[] = [
   ["H6", "DIC", "0.3.17", "Strain maps from displacement fields, statistics, and strain by grain linked to EBSD, with slip traces."],
   ["H9", "Diffraction", "0.3.23", "Measured X-ray patterns: background, Kα2, peaks, crystallite size and strain; crystal structures from CIF files with calculated patterns; phase identification against the open crystallography database."],
   ["H7", "Corrosion", "0.3.21", "E–pH diagrams from referenced thermodynamic data, galvanic couples, kinetics, rates and allowance."],
-  ["H8", "Heat treatment", "0.3.31", "A steel's transformation temperatures, hardenability, Jominy curve and tempering; welding (0.3.32); phase diagrams with the lever rule (0.3.33–0.3.34)."],
+  ["H8", "Heat treatment", "0.3.35", "A steel's transformation temperatures and tempering from its composition; hardenability and the Jominy curve once verified; welding and phase diagrams later (0.7.x)."],
 ];
 export const feature = (id: string) => FEATURES.find(f => f[0] === id);
 const parts = (v: string) => [...v.split(".").map(Number), 0, 0].slice(0, 3);
