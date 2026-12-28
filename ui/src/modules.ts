@@ -2,12 +2,16 @@
 // ribbon tabs; every module has its own Home tab (ribbon.tsx). A module's first page opens when you
 // switch to it. Planned modules show dimmed with their release (features.ts, area H).
 import type { View } from "./store";
+import { ready } from "./features";
+
+/** Heat treatment is built but shows as planned until its release (features.ts H8): its formulas are being verified. */
+const HEAT = ready("H8");
 
 export type ModId = "library" | "select" | "eco" | "make" | "micro" | "crystal" | "testing" | "ebsd" | "dic" | "corrosion" | "xrd" | "heat";
 export type Area = "Choose materials" | "Lab and test data" | "Research";
 export interface Module { id: ModId; name: string; short: string; icon: string; about: string; pages: [View, string, string][]; tabs: string[] }
 
-export const MODULES: Module[] = [
+const ALL: Module[] = [
   { id: "library", name: "Library", short: "Library", icon: "db", about: "Every material with its referenced values, your own materials and databases, import and export.",
     pages: [["browse", "tree", "Browse"], ["datasheet", "datasheet", "Datasheet"], ["data", "sheet", "Data"], ["sources", "source", "Sources"]], tabs: ["home"] },
   { id: "select", name: "Select", short: "Select", icon: "select", about: "Property charts, design goals and indices, selection stages, ranked results, compare and the report.",
@@ -33,20 +37,21 @@ export const MODULES: Module[] = [
   { id: "heat", name: "Heat treatment", short: "Heat", icon: "heat", about: "A steel's transformation temperatures, hardenability and Jominy curve from its composition, and tempering; welding and phase diagrams follow.",
     pages: [["steel", "jominy", "Steel"], ["temper", "temper", "Tempering"]], tabs: ["home"] },
 ];
+export const MODULES: Module[] = ALL.filter(m => m.id !== "heat" || HEAT);
 
 /** Planned modules: [feature id, name, icon]. Their release is in features.ts. */
-export const PLANNED: [string, string, string][] = [];
+export const PLANNED: [string, string, string][] = HEAT ? [] : [["H8", "Heat treatment", "heat"]];
 
 /** The Home page's view of the modules: area, then [module or planned feature id, one line]. */
 export const AREAS: [Area, [string, string][]][] = [
   ["Choose materials", [["library", "Every material with its referenced values, and your own."], ["select", "Property charts, goals and indices, stages, ranked results."], ["eco", "Energy and CO₂ through a product's life."], ["make", "Which processes can make your part, and what it costs."]]],
-  ["Lab and test data", [["testing", "Tensile, hardness, fatigue and creep data."], ["micro", "Typical structures, micrograph analysis, a structure generator."], ["corrosion", "E–pH diagrams, galvanic couples, corrosion rates."], ["heat", "Transformation temperatures, hardenability, tempering."]]],
+  ["Lab and test data", [["testing", "Tensile, hardness, fatigue and creep data."], ["micro", "Typical structures, micrograph analysis, a structure generator."], ["corrosion", "E–pH diagrams, galvanic couples, corrosion rates."], [HEAT ? "heat" : "H8", "Transformation temperatures, hardenability, tempering."]]],
   ["Research", [["crystal", "The elements, lattices, spacings and projections."], ["xrd", "X-ray patterns, peaks, crystal structures and phase ID."], ["ebsd", "Orientation maps, grains and pole figures."], ["dic", "Strain maps, and strain by EBSD grain."]]],
 ];
 
 /** Examples on the Home page: [area, page, the page's example button, name, one line, icon]. Each
  *  opens its page and presses that page's own example button, so the example lives in one place. */
-export const EXAMPLES: [Area, View, string, string, string, string][] = [
+export const EXAMPLES: [Area, View, string, string, string, string][] = ([] as [Area, View, string, string, string, string][]).concat([
   ["Lab and test data", "tensile", ".texample", "Tensile tests", "Three specimens of a steel-like curve.", "ss"],
   ["Lab and test data", "hardness", ".labex", "Hardness, fatigue, creep", "Readings, an S–N set and creep ruptures.", "hardness"],
   ["Lab and test data", "images", ".iex", "A micrograph", "Dark round particles and a scale bar.", "image"],
@@ -57,7 +62,7 @@ export const EXAMPLES: [Area, View, string, string, string, string][] = [
   ["Research", "ebsd", ".eex", "An EBSD map", "An orientation map from the generator.", "ipfmap"],
   ["Research", "dic", ".dex", "A strain map", "A displacement field and its strains.", "strain"],
   ["Research", "bygrain", ".lex", "Strain by grain", "The EBSD map with a field over it.", "bygrain"],
-];
+]).filter(x => x[1] !== "steel" || HEAT);
 
 export const moduleOf = (v: View): Module => MODULES.find(m => m.pages.some(p => p[0] === v)) ?? MODULES[1];
 

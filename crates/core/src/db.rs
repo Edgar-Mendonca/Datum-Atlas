@@ -184,6 +184,32 @@ const BARRED: &[&str] = &["matweb", "makeitfrom", "totalmateria", "total materia
 /// Everything wrong with a database: unknown properties, values without a known source, low > high,
 /// non-positive values on log properties, ratings not in the scale, duplicate ids or designations,
 /// and values marked checked that have no value or cite only our own compilation or an estimate.
+/// Quality levels of a value (PLAN-0.10): 0 typical (a textbook range, an estimate, or calculated from
+/// other values), 1 sourced (a specific handbook, government report, dataset, datasheet, paper, or your
+/// own data), 2 verified (checked against its source).
+pub const LEVELS: [&str; 3] = ["typical", "sourced", "verified"];
+const SOURCED: &[&str] = &["handbook", "government", "open-dataset", "datasheet", "university", "paper", "user"];
+
+impl Db {
+    pub fn level(&self, m: &Material, k: &str) -> u8 {
+        let Some(v) = m.props.get(k) else { return 0 };
+        if m.checked.iter().any(|c| c == k) { return 2 }
+        let kind = self.sources.iter().find(|s| s.id == v.src()).map_or("", |s| s.kind.as_str());
+        u8::from(SOURCED.contains(&kind) || (m.user && kind.is_empty()))
+    }
+    /// The number of values at each level, over every material.
+    pub fn levels(&self) -> [usize; 3] {
+        let mut n = [0; 3];
+        for m in &self.materials { for k in m.props.keys() { n[self.level(m, k) as usize] += 1; } }
+        n
+    }
+    /// The same materials with only the values at `min` or above (the others become gaps).
+    pub fn at_least(&self, min: u8) -> Db {
+        let materials = self.materials.iter().map(|m| { let mut m2 = m.clone(); m2.props.retain(|k, _| self.level(m, k) >= min); m2 }).collect();
+        Db { materials, sources: self.sources.clone(), user_count: self.user_count, formulas: self.formulas.clone() }
+    }
+}
+
 pub fn check(db: &Database, extra_sources: &[Source]) -> Vec<String> {
     let mut errs = vec![];
     let srcs: HashSet<&str> = db.sources.iter().chain(extra_sources).map(|s| s.id.as_str()).collect();

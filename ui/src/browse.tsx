@@ -6,7 +6,7 @@ import { setMicroFocus } from "./structures";
 import { greener, auditMaterial } from "./eco";
 import { Material, mid, isRange, SEP, famColor, fmt } from "./api";
 import { Help } from "./help";
-import { vtext, unitOf, toShown, db, node, setNode, query, setQuery, cur, setCur, openSheet, failed, out, propOf, srcOf, mat, call, toast, openMenu, show } from "./store";
+import { vtext, unitOf, toShown, db, node, setNode, query, setQuery, cur, setCur, openSheet, failed, out, propOf, srcOf, mat, call, toast, openMenu, show, levelOf, LEVELS } from "./store";
 import { createSel, aggregate } from "./selection";
 import { toTsv } from "./cells";
 import { Icon } from "./ui";
@@ -129,7 +129,7 @@ export const Datasheet = (p: { id?: string; print?: boolean }) => {
           <p class="muted small">Weight per cent{c().note ? `: ${c().note}` : ""}. Elements not shown are not given by the source.</p></>}</Show>
         <For each={GROUPS}>{g => { const ps = () => db().props.filter(x => x.group === g); const have = () => ps().filter(x => m().props[x.key]);
           return <Show when={have().length || !p.print}><h2>{g}{g === "Derived" && !p.print ? <> <Help k="derived" /></> : ""}</h2><table class="tbl dsheet"><tbody><For each={p.print ? have() : ps()}>{x => { const v = m().props[x.key];
-            return <tr classList={{ nodata: !v }} title={x.about}><td>{x.name}{x.sym && <span class="sym"> {x.sym}</span>}</td><td class="r">{v ? vtext(x.key, v) : "no data"}{v && v.length === 4 ? <span class="muted"> (typical {fmt(toShown(x.key, v[3] as number))})</span> : ""}</td><td class="muted">{v ? unitOf(x.key) : ""}</td><td class="ref">{v ? <sup>{srcIdx(v as any[])}</sup> : ""}{m().checked?.includes(x.key) ? <span class="chk ok" title="Checked against the source">✓</span> : ""}</td></tr>; }}</For></tbody></table></Show>; }}</For>
+            return <tr classList={{ nodata: !v }} title={x.about}><td>{x.name}{x.sym && <span class="sym"> {x.sym}</span>}</td><td class="r">{v ? vtext(x.key, v) : "no data"}{v && v.length === 4 ? <span class="muted"> (typical {fmt(toShown(x.key, v[3] as number))})</span> : ""}</td><td class="muted">{v ? unitOf(x.key) : ""}</td><td class="ref">{v ? <sup>{srcIdx(v as any[])}</sup> : ""}{v ? <span class={`qlev q${levelOf(m(), x.key)}`} title={["Typical: a textbook range, an estimate, or calculated from other values", "Sourced: from a specific handbook, report, dataset, datasheet or paper", "Verified: checked against its source"][levelOf(m(), x.key)]}>{levelOf(m(), x.key) === 2 ? "✓" : LEVELS[levelOf(m(), x.key)]}</span> : ""}</td></tr>; }}</For></tbody></table></Show>; }}</For>
         <h2>References</h2>
         <ol class="refs"><For each={refs()}>{id => { const s = srcOf(id); return <li><b>{s?.title ?? id}</b>{s ? <span class="muted">{[s.author, s.publisher, s.year].filter(Boolean).join(", ")}. {s.licence}{s.url ? ` · ${s.url}` : ""}{s.note ? `. ${s.note}` : ""}</span> : null}</li>; }}</For></ol>
       </div>

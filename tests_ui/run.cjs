@@ -10,7 +10,7 @@ const srv = http.createServer((q, r) => {
   const f = path.join(root, q.url === "/" ? "index.html" : decodeURIComponent(q.url.split("?")[0]));
   fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": types[path.extname(f)] ?? "application/octet-stream" }); r.end(b); });
 });
-const PAGE_MOD = { Setup: "Select", Charts: "Select", Stages: "Select", Results: "Select", Compare: "Select", Index: "Select", Report: "Select", Browse: "Library", Datasheet: "Library", Data: "Library", Sources: "Library", "Eco audit": "Eco", Eco: "Eco", Process: "Make", Processes: "Make", Structures: "Microstructure", Elements: "Crystal", Lattice: "Crystal", Tensile: "Testing", Hardness: "Testing", Fatigue: "Testing", Creep: "Testing", Images: "Microstructure", Generator: "Microstructure", Maps: "EBSD", Grains: "EBSD", "Pole figures": "EBSD", "Strain maps": "DIC", "By grain": "DIC", "E–pH": "Corrosion", Galvanic: "Corrosion", Kinetics: "Corrosion", Patterns: "Diffraction", Peaks: "Diffraction", Phases: "Diffraction", "Phase ID": "Diffraction", Steel: "Heat treatment", Tempering: "Heat treatment" };
+const PAGE_MOD = { Setup: "Select", Charts: "Select", Stages: "Select", Results: "Select", Compare: "Select", Index: "Select", Report: "Select", Browse: "Library", Datasheet: "Library", Data: "Library", Sources: "Library", "Eco audit": "Eco", Eco: "Eco", Process: "Make", Processes: "Make", Structures: "Microstructure", Elements: "Crystal", Lattice: "Crystal", Tensile: "Testing", Hardness: "Testing", Fatigue: "Testing", Creep: "Testing", Images: "Microstructure", Generator: "Microstructure", Maps: "EBSD", Grains: "EBSD", "Pole figures": "EBSD", "Strain maps": "DIC", "By grain": "DIC", "E–pH": "Corrosion", Galvanic: "Corrosion", Kinetics: "Corrosion", Patterns: "Diffraction", Peaks: "Diffraction", Phases: "Diffraction", "Phase ID": "Diffraction" };
 /** Opens a page: switches module first when the page is in another module. */
 const goTo = async (p, t) => {
   if (t === "Eco") t = "Eco audit";
@@ -159,7 +159,7 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   await p.click('.micrograph button:has-text("Typical structure")');
   await p.waitForTimeout(500);
   check("“Typical structure” opens the Microstructure module on that material", (await p.textContent(".side .smod.on")).includes("Micro") && !!(await p.$(".structpage .focus .micro svg")) && (await p.$$(".structpage .scard")).length >= 30);
-  check("the sidebar lists every module, Heat treatment among them", (await p.textContent(".side")).includes("Library") && !!(await p.$('.side .smod[data-m="Heat treatment"]')) && !(await p.$(".side .smod.soon")));
+  check("the sidebar lists the modules and the planned ones with their release", (await p.textContent(".side")).includes("Library") && (await p.textContent(".side .smod.soon")).includes("Heat treatment0.3.35"));
   // Crystal › Elements: the periodic table, an element card, colour by a property, composition.
   await goTo(p, "Elements");
   await p.waitForSelector(".elpage .el");
@@ -667,7 +667,7 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   await p.waitForTimeout(300);
   check("Tell Me finds a material by its UNS number", (await p.textContent(".sheetpage h1").catch(() => "")).includes("7075"));
   await p.keyboard.press("Control+k"); await p.keyboard.type("N06625"); await p.waitForTimeout(200); await p.keyboard.press("Enter"); await p.waitForTimeout(300);
-  check("checked values carry a ✓ and cite the producer's datasheet", (await p.locator(".sheetpage .chk.ok").count()) === 5 && (await p.textContent(".sheetpage")).includes("Alloy 625 (UNS N06625) product data"), String(await p.locator(".sheetpage .chk.ok").count()));
+  check("checked values carry a ✓ and cite the producer's datasheet", (await p.locator(".sheetpage .qlev.q2").count()) === 5 && (await p.textContent(".sheetpage")).includes("Alloy 625 (UNS N06625) product data"), String(await p.locator(".sheetpage .qlev.q2").count()));
   await goTo(p, "Sources");
   await p.waitForTimeout(200);
   await p.click(".sources tbody tr.link >> nth=2");
@@ -810,13 +810,13 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   check("Home in sections: Modules, Templates, Examples, Recent", (await p.$$eval(".home .hsec .hhead h2", h => h.map(x => x.textContent))).join("|") === "Modules|Templates|Examples|Recent");
   check("three ways to start, New selection first", (await p.$$eval(".home .start b", b => b.map(x => x.textContent))).join("|") === "New selection|Open…|Import materials…");
   const areas = await p.$$eval(".home .area", a => a.map(x => [x.querySelector("h3").textContent, [...x.querySelectorAll(".mtile b")].map(b => b.childNodes[0].textContent.trim())]));
-  const allMods = ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Heat treatment", "Crystal", "Diffraction", "EBSD", "DIC"];
-  check("modules in three areas, each module once, none planned", areas.length === 3 && areas.flatMap(a => a[1]).sort().join() === [...allMods].sort().join() && !(await p.$(".home .mtile.soon")), JSON.stringify(areas));
+  const allMods = ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Crystal", "Diffraction", "EBSD", "DIC"];
+  check("modules in three areas, each module once, Heat treatment shown as planned", areas.length === 3 && areas.flatMap(a => a[1]).filter(n => n !== "Heat treatment").sort().join() === [...allMods].sort().join() && (await p.textContent(".home .mtile.soon")).includes("Heat treatment"), JSON.stringify(areas));
   await p.click('.home .mtile:has(b:text-is("Diffraction"))'); await p.waitForTimeout(300);
   check("a module tile opens that module's first page", !(await p.$(".bs")) && (await p.textContent(".side .smod.on")).includes("Diffraction") && !!(await p.$('.side .sstep.on[data-p="Patterns"]')));
   await openHome();
   check("Recent says what will appear there when empty", (await p.textContent(".home .hsec:last-child")).includes("Projects you open or save appear here"));
-  for (const [chip, n] of [["Research", 5], ["Lab and test data", 5], ["All", 10]]) { await p.click(`.home .chips button:text-is("${chip}")`); await p.waitForTimeout(100); check(`Examples: the ${chip} chip shows ${n}`, (await p.$$(".home .mtiles.ex .mtile")).length === n); }
+  for (const [chip, n] of [["Research", 5], ["Lab and test data", 4], ["All", 9]]) { await p.click(`.home .chips button:text-is("${chip}")`); await p.waitForTimeout(100); check(`Examples: the ${chip} chip shows ${n}`, (await p.$$(".home .mtiles.ex .mtile")).length === n); }
   const exNames = await p.$$eval(".home .mtiles.ex .mtile b", b => b.map(x => x.textContent));
   for (const name of exNames) {
     await openHome(); await p.click(`.home .mtiles.ex .mtile:has(b:text-is("${name}"))`);
@@ -861,7 +861,7 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   await p.click(".side .sslim"); await p.waitForTimeout(150);
   await p.setViewportSize({ width: 1280, height: 720 });
   const hidden = [];
-  for (const m of ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Heat treatment", "Crystal", "Diffraction", "EBSD", "DIC"]) {
+  for (const m of ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Crystal", "Diffraction", "EBSD", "DIC"]) {
     await p.click(`.side .smod[data-m="${m}"]`); await p.waitForTimeout(150);
     const ok = await p.$eval(".side", s => { const r = s.getBoundingClientRect(), l = [...s.querySelectorAll(".ssteps .sstep")].pop().getBoundingClientRect(), t = s.querySelector(".smod.on").getBoundingClientRect(); return t.top >= r.top - 1 && l.bottom <= r.bottom + 1; });
     if (!ok) hidden.push(m);
@@ -869,12 +869,12 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   check("at 1280×720 every module's steps are in sight when it opens", !hidden.length, hidden.join());
   // 0.3.28 Icons: one of its own for each module and page, every one in the sprite, fills that follow the theme.
   const icons = [];
-  for (const m of ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Heat treatment", "Crystal", "Diffraction", "EBSD", "DIC"]) {
+  for (const m of ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Crystal", "Diffraction", "EBSD", "DIC"]) {
     await p.click(`.side .smod[data-m="${m}"]`); await p.waitForTimeout(80);
     icons.push(...await p.$$eval(".side .smod.on use, .side .sstep use", us => us.map(u => u.getAttribute("href"))));
   }
   const dup = icons.filter((x, i) => icons.indexOf(x) !== i);
-  check("every module and page has an icon of its own", icons.length === 12 + 37 && !dup.length, `${icons.length} icons, repeated: ${dup.join()}`);
+  check("every module and page has an icon of its own", icons.length === 11 + 35 && !dup.length, `${icons.length} icons, repeated: ${dup.join()}`);
   const lost = await p.evaluate(() => [...new Set([...document.querySelectorAll("use")].map(u => u.getAttribute("href")))].filter(h => !document.querySelector(h)));
   check("every icon in the window is drawn", !lost.length, lost.join());
   const fills = await p.evaluate(() => { const g = () => getComputedStyle(document.documentElement).getPropertyValue("--ic-b").trim(), t = document.documentElement.dataset.theme, l = (document.documentElement.dataset.theme = "light", g()), d = (document.documentElement.dataset.theme = "dark", g()); document.documentElement.dataset.theme = t; return [l, d, document.querySelectorAll("symbol [style*='--ic-']").length]; });
@@ -910,6 +910,24 @@ const ask = (cmd, args) => new Promise(ok => { waiting.push(ok); eng.stdin.write
   await goTo(p, "Tensile"); await p.waitForTimeout(200);
   await shot("side-0327");
   await p.setViewportSize({ width: 1440, height: 900 });
+
+  // 0.3.31 Trust 1: one range rule for every stage, the values used by level, a level on each value.
+  await goTo(p, "Stages"); await p.waitForTimeout(250);
+  await p.click('button:has-text("Add a limit")'); await p.waitForTimeout(300);
+  const passNow = async () => +(/(\d+) of \d+ materials pass now/.exec(await p.textContent(".page"))?.[1] ?? NaN);
+  const q0 = await passNow();
+  check("the range rule and the values used are set once for every stage", !!(await p.$(".srules .srule")) && !!(await p.$(".srules .squal")));
+  await p.selectOption(".srules .squal", "verified"); await p.waitForTimeout(400);
+  const q1 = await passNow();
+  check("with verified values only, the others are gaps and fewer pass", q1 < q0, `${q1} of ${q0}`);
+  await p.selectOption(".srules .squal", "all"); await p.waitForTimeout(400);
+  check("back to all values", (await passNow()) === q0);
+  await p.click('.page button.x[title="Remove this limit"] >> nth=-1'); await p.waitForTimeout(300);
+  await goTo(p, "Datasheet"); await p.waitForTimeout(250);
+  const levs = await p.$$eval(".dsheet .qlev", e => [...new Set(e.map(x => x.className))]);
+  check("the datasheet shows each value's level", levs.length >= 2, levs.join());
+  await goTo(p, "Sources"); await p.waitForTimeout(250);
+  check("Sources counts the values at each level", (await p.$$(".qcount .qlev")).length === 3 && /typical \d+/.test(await p.textContent(".qcount")));
 
   // 0.3.30 Access: the ribbon collapses (Ctrl+F1, double-click a tab, ⌃), shortcuts in tooltips, names for every
   // button, F6 between the regions, visible focus, the least-used groups fold first, every page fits a laptop screen.

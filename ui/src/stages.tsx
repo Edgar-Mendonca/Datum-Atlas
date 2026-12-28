@@ -44,12 +44,13 @@ export const StagesPage = () => {
     <div class="page stagespage">
       <h1>Selection stages <Help k="stages" /></h1>
       <p class="muted">A material passes when it passes every stage. {r().pass} of {r().total} materials pass now. Change a stage and the charts and the results follow.</p>
+      <p class="inline srules"><span class="muted">For every stage, a range passes on</span><select class="srule" value={P().stages.rule} onChange={e => { const v = e.currentTarget.value; setStages(s => { s.rule = v; }); }}><option value="mean">its typical (mean) value</option><option value="all">its whole range</option></select>
+        <span class="muted">Values used</span><select class="squal" value={P().stages.quality ?? "all"} onChange={e => { const v = e.currentTarget.value; setStages(s => { s.quality = v; }); }}><option value="all">all (typical, sourced, verified)</option><option value="sourced">sourced and verified only</option><option value="verified">verified only</option></select><Help k="quality" /></p>
       <section class="panel">
         <h2><Icon n="filter" /> Limits <Help k="limits" /> <small class="muted">{P().stages.limits.length ? `${r().stages.find(s => s.kind === "limit")?.pass ?? 0} pass` : "none yet"}</small></h2>
         <p class="muted">The values the part needs: minimum and maximum values, yes/no properties and ratings.</p>
         <For each={P().stages.limits}>{(l, k) => <LimitRow l={l} k={k()} />}</For>
         <p class="inline"><button class="btn sm pri" onClick={() => addLimit()}>Add a limit</button>
-          <span class="muted">A range passes on</span><select value={P().stages.rule} onChange={e => { const v = e.currentTarget.value; setStages(s => { s.rule = v; }); }}><option value="mean">its typical (mean) value</option><option value="all">its whole range</option></select>
           <span class="muted">Materials without the value</span><select value={P().stages.missing} onChange={e => { const v = e.currentTarget.value; setStages(s => { s.missing = v; }); }}><option value="fail">fail</option><option value="flag">pass, marked “no data”</option></select></p>
       </section>
       <section class="panel">

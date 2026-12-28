@@ -1,7 +1,7 @@
 // Pages of the sidebar besides Browse, the chart and the stages: Setup (the design problem), Data
 // (the databases and their sources), and the laid-out pages of features still to come.
 import { For, JSX, Show, createResource, createSignal } from "solid-js";
-import { P, act, db, show, loadOut, call, setNode, openSheet, goals, setGoal, chart, openDialog, propOf, unitOf, toShown } from "./store";
+import { P, act, db, show, loadOut, call, setNode, openSheet, goals, setGoal, chart, openDialog, propOf, unitOf, toShown, levelOf, LEVELS } from "./store";
 import { Icon, Dialog } from "./ui";
 import { Help } from "./help";
 import { fmt } from "./api";
@@ -165,11 +165,13 @@ export const SourcesPage = () => {
   const cites = (id: string) => db().materials.flatMap(m => Object.entries(m.props).filter(([, v]) => v[v.length === 4 ? 2 : v.length - 1] === id).map(([k]) => [m, k] as const));
   const kinds: Record<string, string> = { handbook: "Handbook", government: "Government data", "open-dataset": "Open dataset", datasheet: "Datasheet", "textbook-typical": "Our compilation", estimate: "Estimate", derived: "Calculated", user: "Your source" };
   const checked = () => db().materials.reduce((n, m) => n + (m.checked?.length ?? 0), 0);
+  const levels = () => { const n = [0, 0, 0]; db().materials.forEach(m => Object.keys(m.props).forEach(k => n[levelOf(m, k)]++)); return n; };
   return (
     <div class="page sourcespage">
       <h1>Sources <Help k="sources" /></h1>
       <div class="rule"><b>Open sources only.</b> Every value names where it comes from: public government handbooks and data, open datasets, published datasheets, and typical textbook ranges written up as our own compilation. No proprietary database is used, copied or named.
-        <span class="muted"> Built-in values are drafts until checked against their source; {checked()} values are checked so far (✓ on the datasheets).</span></div>
+        <span class="muted"> Built-in values are drafts until checked against their source; {checked()} values are checked so far (✓ on the datasheets).</span>
+        <div class="qcount">Every value has a level <Help k="quality" />: <For each={levels()}>{(n, i) => <span class={`qlev q${i()}`}>{LEVELS[i()]} {n}</span>}</For></div></div>
       <table class="tbl sources"><thead><tr><th>Source</th><th>Kind</th><th>Licence</th><th class="r">Values</th></tr></thead><tbody>
         <For each={db().sources}>{s => { const n = () => cites(s.id).length; return <>
           <tr class="link" classList={{ sel: open() === s.id }} onClick={() => setOpen(open() === s.id ? "" : s.id)}>

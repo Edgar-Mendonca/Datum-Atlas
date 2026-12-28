@@ -132,8 +132,9 @@ export const EcoPage = () => {
           </div>
           <div>
             <Show when={r()}>{x => <section class="panel ecores"><h2>{x().name}: {fmt(x().mass)} kg</h2>
-              <div class="ecokpi"><div><b>{fmt(mid(x().total.co2))}</b> kg CO₂<span class="muted">{rtext(x().total.co2)}</span></div><div><b>{fmt(mid(x().total.mj))}</b> MJ<span class="muted">{rtext(x().total.mj)}</span></div>
-                <div><b>{fmt(mid(x().net.co2))}</b> kg CO₂ net<span class="muted">with the end-of-life credit</span></div></div>
+              <div class="ecokpi"><div><b>{x().gaps[1] ? "≥ " : ""}{fmt(mid(x().total.co2))}</b> kg CO₂<span class="muted">{rtext(x().total.co2)}</span></div><div><b>{x().gaps[0] ? "≥ " : ""}{fmt(mid(x().total.mj))}</b> MJ<span class="muted">{rtext(x().total.mj)}</span></div>
+                <div><b>{fmt(mid(x().net.co2))}</b> kg CO₂ net<span class="muted">{x().eolGaps ? "an end-of-life credit is missing" : "with the end-of-life credit"}</span></div></div>
+              <Show when={x().gaps[0] || x().gaps[1]}><p class="small tnote ecogap">Known part only: {x().gaps[1]} CO₂ and {x().gaps[0]} energy values are missing (see the notes below), so the totals are lower bounds, not the footprint. This option is not compared with the others until they are filled in.</p></Show>
               <Show when={x().dominant}><p class="ecodom"><b>{x().dominant}</b> is the largest phase. {x().advice}</p></Show>
               <div class="ecocharts"><div><h3>CO₂, kg</h3><PhaseBars v={x().phases} k="co2" /></div><div><h3>Energy, MJ</h3><PhaseBars v={x().phases} k="mj" /></div></div>
               <table class="tbl mini"><thead><tr><th>Phase</th><th class="r">CO₂, kg</th><th class="r">Energy, MJ</th></tr></thead><tbody>
@@ -144,9 +145,9 @@ export const EcoPage = () => {
             </section>}</Show>
             <Show when={eco().options.length > 1}><section class="panel"><h2>Options side by side <Help k="ecoOptions" /></h2>
               <table class="tbl mini"><thead><tr><th>Option</th><th class="r">kg</th><For each={PHASES}>{ph => <th class="r">{ph}</th>}</For><th class="r">Total CO₂</th></tr></thead>
-                <tbody><For each={out()!.eco.options}>{(x, i) => <tr><td><i class="dot" style={{ background: CMP_COLORS[i()] }} />{x.name}</td><td class="r">{fmt(x.mass)}</td><For each={x.phases}>{v => <td class="r">{fmt(mid(v.co2))}</td>}</For><td class="r"><b>{fmt(mid(x.total.co2))}</b></td></tr>}</For></tbody></table>
-              <h3>Cumulative CO₂ over the years of use</h3><BreakEven k={1} />
-              <For each={out()!.eco.breakeven}>{b => <p class="small">{out()!.eco.options[b.b].name} against {out()!.eco.options[b.a].name}: {b.co2Years !== null ? `the CO₂ breaks even after ${fmt(b.co2Years)} years of use` : "no break-even: one is lower at every age"}{b.mjYears !== null ? `; the energy after ${fmt(b.mjYears)} years` : ""}.</p>}</For>
+                <tbody><For each={out()!.eco.options}>{(x, i) => <tr><td><i class="dot" style={{ background: CMP_COLORS[i()] }} />{x.name}</td><td class="r">{fmt(x.mass)}</td><For each={x.phases}>{v => <td class="r">{fmt(mid(v.co2))}</td>}</For><td class="r" title={x.gaps[1] ? "Known part only: values are missing" : ""}><b>{x.gaps[1] ? "≥ " : ""}{fmt(mid(x.total.co2))}</b></td></tr>}</For></tbody></table>
+              <Show when={out()!.eco.options.every(x => !x.gaps[1])} fallback={<p class="muted small">The break-even chart needs every option complete.</p>}><h3>Cumulative CO₂ over the years of use</h3><BreakEven k={1} /></Show>
+              <For each={out()!.eco.breakeven}>{b => <p class="small ecobe">{out()!.eco.options[b.b].name} against {out()!.eco.options[b.a].name}: {b.incomplete ? "not compared: values are missing from one of them" : b.co2Years !== null ? `the CO₂ breaks even after ${fmt(b.co2Years)} years of use` : "no break-even: one is lower at every age"}{b.mjYears !== null ? `; the energy after ${fmt(b.mjYears)} years` : ""}.</p>}</For>
             </section></Show>
           </div>
         </div>

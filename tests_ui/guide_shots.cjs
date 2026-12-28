@@ -13,7 +13,7 @@ const srv = http.createServer((q, r) => {
 const exe = path.join(__dirname, "../target/debug/examples/bridge" + (process.platform === "win32" ? ".exe" : ""));
 const eng = spawn(exe, [], { stdio: ["pipe", "pipe", "inherit"] }), waiting = [];
 readline.createInterface({ input: eng.stdout }).on("line", l => waiting.shift()(JSON.parse(l)));
-const PAGE_MOD = { Setup: "Select", Charts: "Select", Stages: "Select", Results: "Select", Compare: "Select", Index: "Select", Report: "Select", Browse: "Library", Datasheet: "Library", Data: "Library", Sources: "Library", "Eco audit": "Eco", Eco: "Eco", Process: "Make", Processes: "Make", Structures: "Microstructure", Elements: "Crystal", Lattice: "Crystal", Tensile: "Testing", Hardness: "Testing", Fatigue: "Testing", Creep: "Testing", Images: "Microstructure", Generator: "Microstructure", Maps: "EBSD", Grains: "EBSD", "Pole figures": "EBSD", "Strain maps": "DIC", "By grain": "DIC", "E–pH": "Corrosion", Galvanic: "Corrosion", Kinetics: "Corrosion", Patterns: "Diffraction", Peaks: "Diffraction", Phases: "Diffraction", "Phase ID": "Diffraction", Steel: "Heat treatment", Tempering: "Heat treatment" };
+const PAGE_MOD = { Setup: "Select", Charts: "Select", Stages: "Select", Results: "Select", Compare: "Select", Index: "Select", Report: "Select", Browse: "Library", Datasheet: "Library", Data: "Library", Sources: "Library", "Eco audit": "Eco", Eco: "Eco", Process: "Make", Processes: "Make", Structures: "Microstructure", Elements: "Crystal", Lattice: "Crystal", Tensile: "Testing", Hardness: "Testing", Fatigue: "Testing", Creep: "Testing", Images: "Microstructure", Generator: "Microstructure", Maps: "EBSD", Grains: "EBSD", "Pole figures": "EBSD", "Strain maps": "DIC", "By grain": "DIC", "E–pH": "Corrosion", Galvanic: "Corrosion", Kinetics: "Corrosion", Patterns: "Diffraction", Peaks: "Diffraction", Phases: "Diffraction", "Phase ID": "Diffraction" };
 /** Opens a page: switches module first when the page is in another module. */
 const goTo = async (p, t) => {
   if (t === "Eco") t = "Eco audit";
@@ -129,7 +129,7 @@ const op = o => ask("apply", { op: o }).then(r => { if (r.err) throw new Error(r
   await tab("Help"); await p.click('.ribbon button[title^="Bring back the hint cards"]'); await wait(200);
   await side("Patterns"); await wait(3500);
   await shot("hints", [[".hintcard", 1, 0, "corner"], [".status .smod", 2, 0, "right"]], { x: 0, y: 140, width: 1440, height: 760 });
-  for (const m of ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Heat treatment", "Crystal", "Diffraction", "EBSD", "DIC"]) { await p.click(`.side .smod[data-m="${m}"]`); await wait(80); if (await p.$(".hintcard")) await p.click(".hintcard .hoff"); }
+  for (const m of ["Library", "Select", "Eco", "Make", "Testing", "Microstructure", "Corrosion", "Crystal", "Diffraction", "EBSD", "DIC"]) { await p.click(`.side .smod[data-m="${m}"]`); await wait(80); if (await p.$(".hintcard")) await p.click(".hintcard .hoff"); }
   await side("Elements"); await wait(400);
   await p.click('.elpage .el:has(b:text-is("Ti"))'); await p.fill(".compin", "TiO2"); await p.press(".compin", "Enter"); await wait(300);
   await shot("elements", [[".eltools select", 1], [".elpage .pt", 2], [".elcard", 3], [".compbox", 4]]);

@@ -132,12 +132,19 @@ pub struct OptOut {
     pub advice: String,
     pub parts: Vec<PartOut>,
     pub notes: Vec<String>,
+    /// How many values the total lacks, for energy and for CO₂: a part with no material, a material with
+    /// no embodied value, an unknown process. With a gap the total is a known subtotal (a lower bound),
+    /// not the option's footprint, and it is not compared with other options.
+    pub gaps: [usize; 2],
+    /// End-of-life choices that could not be counted: the net value lacks their credit.
+    pub eol_gaps: usize,
 }
 
 /// Where two options cost the same over the years: option `b` against option `a` (the first).
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Breakeven { pub a: usize, pub b: usize, pub mj_years: Option<f64>, pub co2_years: Option<f64> }
+pub struct Breakeven { pub a: usize, pub b: usize, pub mj_years: Option<f64>, pub co2_years: Option<f64>, /// One of the two options has a gap: not compared. 
+    pub incomplete: bool }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -166,11 +173,13 @@ pub fn audit(db: &Db, e: &Eco) -> Audit {
         let mut ph = [Val2::default(); 5];
         let mut parts = vec![];
         let mut mass = 0.0;
+        let (mut gaps, mut eol_gaps) = ([0usize; 2], 0usize);
         for p in &o.parts {
             let m_fin = p.mass * p.qty;
             mass += m_fin;
             let Some(mat) = db.get(&p.material) else {
                 notes.push(format!("{}: no material chosen; left out.", p.name));
+                gaps[0] += 1; gaps[1] += 1;
                 continue;
             };
             let m_in = m_fin * (1.0 + p.removed);
@@ -182,16 +191,19 @@ pub fn audit(db: &Db, e: &Eco) -> Audit {
             // Primary and recycled content mixed; a value that is a gap stays out (energy and CO₂ apart).
             let mix = |pri: Option<R>, rec: Option<R>| pri.map(|a| sc(add(sc(a, 1.0 - f), sc(rec.unwrap_or(a), f)), m_in));
             match (ee, co2) {
-                (None, None) => notes.push(format!("{}: {} has no embodied energy or CO₂; its material phase is a gap, left out.", p.name, mat.name)),
+                (None, None) => { notes.push(format!("{}: {} has no embodied energy or CO₂; its material phase is a gap, left out.", p.name, mat.name)); gaps[0] += 1; gaps[1] += 1; }
                 _ => {
                     if f > 0.0 && ((ee.is_some() && rce.is_none()) || (co2.is_some() && rcc.is_none())) { notes.push(format!("{}: {} has no value for recycled material; counted as primary.", p.name, mat.name)); }
-                    if ee.is_none() { notes.push(format!("{}: {} has no embodied energy (a gap); only its CO₂ is counted.", p.name, mat.name)); }
-                    if co2.is_none() { notes.push(format!("{}: {} has no CO₂ value (a gap); only its energy is counted.", p.name, mat.name)); }
+                    if ee.is_none() { notes.push(format!("{}: {} has no embodied energy (a gap); only its CO₂ is counted.", p.name, mat.name)); gaps[0] += 1; }
+                    if co2.is_none() { notes.push(format!("{}: {} has no CO₂ value (a gap); only its energy is counted.", p.name, mat.name)); gaps[1] += 1; }
                     mv = Val2 { mj: mix(ee, rce).unwrap_or([0.0, 0.0]), co2: mix(co2, rcc).unwrap_or([0.0, 0.0]) };
                 }
             }
             // Manufacture: the shaping process, and machining of the mass removed.
-            let pr = find(&d.processes, &p.process).cloned().unwrap_or_default();
+            let pr = match find(&d.processes, &p.process) {
+                Some(x) => x.clone(),
+                None => { notes.push(format!("{}: the process {:?} is not known; its manufacture is a gap, left out.", p.name, p.process)); gaps[0] += 1; gaps[1] += 1; Factor::default() }
+            };
             let mut make = Val2 { mj: sc(pr.mj, m_fin), co2: sc(pr.co2, m_fin) };
             if p.removed > 0.0 { make = make.add(Val2 { mj: sc(d.machining.mj, m_fin * p.removed), co2: sc(d.machining.co2, m_fin * p.removed) }); }
             // End of life.
@@ -204,18 +216,18 @@ pub fn audit(db: &Db, e: &Eco) -> Audit {
                         let saved = mul(sc(rec, 1.0 / 3.6), gco2);
                         Val2 { mj: neg(rec), co2: [cc[0] * m_fin - saved[1], cc[1] * m_fin - saved[0]] }
                     }
-                    _ => { notes.push(format!("{}: {} is not combustible for energy recovery (or has no heat of combustion); end of life left out.", p.name, mat.name)); Val2::default() }
+                    _ => { notes.push(format!("{}: {} is not combustible for energy recovery (or has no heat of combustion); end of life left out.", p.name, mat.name)); eol_gaps += 1; Val2::default() }
                 },
                 "downcycle" => match (flag(mat, "downcycle"), ee, co2) {
                     (true, Some(ee), Some(co2)) => { let k = mul(ev.downcycle, ev.collect); Val2 { mj: neg(sc(mul(ee, k), m_fin)), co2: neg(sc(mul(co2, k), m_fin)) } }
-                    _ => { notes.push(format!("{}: {} cannot be downcycled (or has no embodied energy); end of life left out.", p.name, mat.name)); Val2::default() }
+                    _ => { notes.push(format!("{}: {} cannot be downcycled (or has no embodied energy); end of life left out.", p.name, mat.name)); eol_gaps += 1; Val2::default() }
                 },
                 "recycle" => match (flag(mat, "recyclable"), ee, co2, rce, rcc) {
                     (true, Some(ee), Some(co2), Some(re), Some(rc)) => {
                         let save = |a: R, b: R| [(a[0] - b[1]).max(0.0), (a[1] - b[0]).max(0.0)];
                         Val2 { mj: neg(sc(mul(save(ee, re), ev.collect), m_fin)), co2: neg(sc(mul(save(co2, rc), ev.collect), m_fin)) }
                     }
-                    _ => { notes.push(format!("{}: {} is not recyclable (or has no recycling values); end of life left out.", p.name, mat.name)); Val2::default() }
+                    _ => { notes.push(format!("{}: {} is not recyclable (or has no recycling values); end of life left out.", p.name, mat.name)); eol_gaps += 1; Val2::default() }
                 },
                 _ => Val2::default(),
             };
@@ -248,13 +260,14 @@ pub fn audit(db: &Db, e: &Eco) -> Audit {
             fixed: [mid(fixed.mj), mid(fixed.co2)], rate: [mid(per_year.mj), mid(per_year.co2)],
             dominant: if mid(total.co2) > 0.0 { PHASES[k].into() } else { String::new() },
             advice: if mid(total.co2) > 0.0 { ADVICE[k].into() } else { String::new() },
-            parts, notes,
+            parts, notes, gaps, eol_gaps,
         }
     }).collect();
     let cross = |fa: f64, ra: f64, fb: f64, rb: f64| { let t = (fb - fa) / (ra - rb); (t.is_finite() && t > 0.0).then_some(t) };
     let breakeven = options.iter().enumerate().skip(1).map(|(b, ob)| {
         let oa = &options[0];
-        Breakeven { a: 0, b, mj_years: cross(oa.fixed[0], oa.rate[0], ob.fixed[0], ob.rate[0]), co2_years: cross(oa.fixed[1], oa.rate[1], ob.fixed[1], ob.rate[1]) }
+        let ok = |k: usize| oa.gaps[k] == 0 && ob.gaps[k] == 0;
+        Breakeven { a: 0, b, mj_years: cross(oa.fixed[0], oa.rate[0], ob.fixed[0], ob.rate[0]).filter(|_| ok(0)), co2_years: cross(oa.fixed[1], oa.rate[1], ob.fixed[1], ob.rate[1]).filter(|_| ok(1)), incomplete: !(ok(0) && ok(1)) }
     }).collect();
     Audit { options, breakeven, grid: grid.map_or(String::new(), |g| g.name.clone()) }
 }
@@ -289,13 +302,16 @@ pub fn substitutes(db: &Db, p: &Project, id: &str, tol: f64) -> Subs {
     let r = crate::select::run(db, p);
     let base = r.rows.iter().find(|x| x.id == id).and_then(|x| x.index);
     let name = &r.index_name;
-    let per_job = base.is_some() && name.contains('ρ') && !name.contains("CO₂") && !name.contains("Cₘ") && !name.contains("Hₘ");
+    // The mass for the same job scales as 1 / index only for a minimum-mass index (typed by the selection,
+    // not read from the index's symbol).
+    let per_job = base.is_some() && r.mass_index;
     let basis = if per_job { format!("CO₂ for the same job: a lighter material needs less of it (per unit of {name})") } else if base.is_some() { format!("CO₂ per kilogram; the index {name} is not a minimum-mass index") } else { "CO₂ per kilogram; set a selection line to compare for the same job".into() };
     let Some(c0) = typ(me, "co2") else { return Subs { of: me.name.clone(), basis, rows: vec![], note: format!("{} has no CO₂ value, so nothing can be compared.", me.name) } };
     let job = |ix: Option<f64>| if per_job { base.zip(ix).map(|(b, i)| b / i) } else { Some(1.0) };
     let p0 = typ(me, "price");
     let mut rows: Vec<Sub> = r.rows.iter().filter(|x| x.pass && x.id != id).filter_map(|x| {
-        if let (Some(b), Some(i)) = (base, x.index) { if i < b * (1.0 - tol) { return None; } } else if base.is_some() { return None; }
+        // At least as good as the material's own index, within the tolerance, in the index's own direction.
+        if let (Some(b), Some(i)) = (base, x.index) { let worse = if r.higher_better { i < b - b.abs() * tol } else { i > b + b.abs() * tol }; if worse { return None; } } else if base.is_some() { return None; }
         let m = db.get(&x.id)?;
         let j = job(x.index)?;
         let co2 = typ(m, "co2")? * j / c0;
@@ -305,7 +321,7 @@ pub fn substitutes(db: &Db, p: &Project, id: &str, tol: f64) -> Subs {
         for k in ["tmax", "kic", "elong", "sy"] {
             if let (Some(a), Some(b)) = (typ(me, k), typ(m, k)) { if a > 0.0 && b / a <= 0.8 { gives.push((k.to_string(), b / a)); } }
         }
-        Some(Sub { id: m.id.clone(), name: m.name.clone(), family: m.family.first().cloned().unwrap_or_default(), co2, index: base.zip(x.index).map(|(b, i)| i / b), gives })
+        Some(Sub { id: m.id.clone(), name: m.name.clone(), family: m.family.first().cloned().unwrap_or_default(), co2, index: base.zip(x.index).map(|(b, i)| if r.higher_better { i / b } else { b / i }), gives })
     }).collect();
     rows.sort_by(|a, b| a.co2.total_cmp(&b.co2));
     rows.truncate(20);

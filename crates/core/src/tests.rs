@@ -1167,3 +1167,91 @@ fn strain_by_grain_links_dic_to_ebsd() {
     assert!(off.covered < 1.0 && !off.notes.is_empty());
     assert!(by_grain(&f, &m, &LinkAsk { scale: 0.0, ..Default::default() }).is_err());
 }
+
+// 0.3.31 Trust 1 (PLAN-0.10, audit A02, A07, A08, A09).
+
+#[test]
+fn only_materials_with_an_index_get_a_rank() {
+    let d = db();
+    let mut p = Project::new("t");
+    p.stages.ranking = "weighted".into();
+    p.stages.weights = vec![Weight { prop: "fat".into(), w: 1.0, high: true }];
+    let r = run(&d, &p);
+    let ranked: Vec<_> = r.rows.iter().filter(|x| x.rank.is_some()).collect();
+    assert!(ranked.iter().all(|x| x.pass && x.index.is_some()), "a rank needs an index");
+    assert!(r.rows.iter().any(|x| x.pass && x.index.is_none() && x.rank.is_none()), "some pass without a fatigue value, unranked");
+    let mut ks: Vec<usize> = ranked.iter().map(|x| x.rank.unwrap()).collect();
+    ks.sort();
+    assert_eq!(ks, (1..=ranked.len()).collect::<Vec<_>>(), "ranks run 1..n without holes");
+    // Nothing ranks without a line or weights: passing is not a rank.
+    let none = run(&d, &Project::new("t"));
+    assert!(none.rows.iter().all(|x| x.rank.is_none()));
+}
+
+#[test]
+fn whole_range_rule_applies_to_chart_stages_too() {
+    let d = db();
+    let mut p = Project::new("t");
+    p.add_chart(Chart { sels: vec![ChartSel::Line { slope: 1.0, x: 1000.0, y: 10.0, above: true }], ..Default::default() });
+    let mean = run(&d, &p);
+    p.stages.rule = "all".into();
+    let all = run(&d, &p);
+    assert!(all.pass < mean.pass, "fewer pass when the whole range must: {} against {}", all.pass, mean.pass);
+    assert!(all.rows.iter().any(|x| x.reasons.iter().any(|e| e.starts_with("partly below"))), "the reason says the range straddles the line");
+    // An unknown property in a limit fails rather than passing silently.
+    p.stages.limits = vec![Limit { prop: "nope".into(), min: Some(1.0), max: None, flag: None, rating: None, goal: false }];
+    assert_eq!(run(&d, &p).pass, 0);
+}
+
+#[test]
+fn an_eco_option_with_gaps_is_a_lower_bound_and_not_compared() {
+    use crate::eco::*;
+    let d = db();
+    let opt = |mat: &str| Opt { name: mat.into(), parts: vec![Part { material: mat.into(), mass: 10.0, ..Default::default() }], years: 5.0, ..Default::default() };
+    let gap = d.materials.iter().find(|m| !m.props.contains_key("co2") && !m.props.contains_key("ee")).expect("a material with no embodied values").id.clone();
+    let a = audit(&d, &Eco { options: vec![opt("steel-1020"), opt(&gap)], grid: "world".into() });
+    assert_eq!(a.options[0].gaps, [0, 0]);
+    assert_eq!(a.options[1].gaps, [1, 1], "its material phase is missing, not zero");
+    assert!(a.breakeven[0].incomplete && a.breakeven[0].co2_years.is_none() && a.breakeven[0].mj_years.is_none());
+    // An unknown process is a gap too (a file edited by hand).
+    let mut odd = opt("steel-1020");
+    odd.parts[0].process = "teleport".into();
+    assert_eq!(audit(&d, &Eco { options: vec![odd], grid: "world".into() }).options[0].gaps, [1, 1]);
+}
+
+#[test]
+fn substitutes_follow_the_direction_of_the_index() {
+    let d = db();
+    let mut p = Project::new("t");
+    // A line selecting below it: lower E/ρ is better here (an odd goal, but a stated one).
+    p.add_chart(Chart { sels: vec![ChartSel::Line { slope: 1.0, x: 1000.0, y: 100.0, above: false }], ..Default::default() });
+    let r = run(&d, &p);
+    assert!(!r.higher_better && !r.mass_index);
+    let s = crate::eco::substitutes(&d, &p, "steel-1020", 0.1);
+    assert!(s.rows.iter().all(|x| x.index.unwrap() >= 0.9 - 1e-9), "every substitute is at least 90 % as good in the index's own direction");
+    assert!(s.basis.contains("per kilogram"), "not a minimum-mass index: {}", s.basis);
+    // The beam template's line is a minimum-mass index: CO₂ for the same job.
+    let beam = crate::templates::build(&d, Some("beam")).unwrap();
+    let rb = run(&d, &beam);
+    assert!(rb.higher_better && rb.mass_index);
+}
+
+#[test]
+fn quality_levels_and_the_counts_in_the_readme() {
+    let d = db();
+    let [typical, sourced, verified] = d.levels();
+    let built: Vec<_> = d.materials.iter().filter(|m| !m.user).collect();
+    let checked: usize = built.iter().map(|m| m.checked.len()).sum();
+    assert_eq!(verified, checked);
+    assert!(typical > sourced && sourced > verified, "{typical} {sourced} {verified}");
+    // The README states the number of checked values: it must be the real one (audit A01).
+    let readme = include_str!("../../../README.md");
+    assert!(readme.contains(&format!("{checked} values are checked")), "README: say {checked} values are checked");
+    // Selection on verified values only: nearly everything is a gap, so a limit passes few.
+    let mut p = Project::new("t");
+    p.stages.limits = vec![Limit { prop: "rho".into(), min: Some(0.0), max: None, flag: None, rating: None, goal: false }];
+    let all = run(&d, &p).pass;
+    p.stages.quality = "verified".into();
+    let v = run(&d, &p).pass;
+    assert!(v < all && v == d.materials.iter().filter(|m| m.checked.iter().any(|k| k == "rho")).count());
+}

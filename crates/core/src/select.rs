@@ -45,6 +45,11 @@ pub struct Results {
     pub rank_line: usize,
     /// For every selection line: the index it selects and its value on the line.
     pub lines: Vec<LineVal>,
+    /// Is a higher index better (a line selecting above it, or a weighted score)?
+    pub higher_better: bool,
+    /// Is the index a minimum-mass index (property^(1/n) / density, higher better), so that the mass
+    /// for the same job scales as 1 / index?
+    pub mass_index: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -91,7 +96,7 @@ fn label(p: &Info, lo: f64, hi: f64) -> String {
 
 /// Checks one limit; Ok(None) passes, Ok(Some(note)) passes with a note, Err(reason) fails.
 fn limit(db: &Db, m: &Material, l: &Limit, st: &Stages) -> Result<Option<String>, String> {
-    let Some(p) = db.info(&l.prop) else { return Ok(None) };
+    let Some(p) = db.info(&l.prop) else { return Err(format!("unknown property {:?} in a limit", l.prop)) };
     let Some(v) = m.props.get(&l.prop) else {
         let why = format!("no data for {}", p.name.to_lowercase());
         return if st.missing == "flag" { Ok(Some(format!("{why} (kept)"))) } else { Err(why) };
@@ -116,14 +121,32 @@ fn limit(db: &Db, m: &Material, l: &Limit, st: &Stages) -> Result<Option<String>
     }
 }
 
-/// The material's point on a chart in axis space, or why it has none.
-fn point(m: &Material, c: &Chart) -> Result<[f64; 2], String> {
+/// The material's range on a chart in axis space: [centre, half-width] for x and y, or why it has none.
+fn spans(m: &Material, c: &Chart) -> Result<[(f64, f64); 2], String> {
     let get = |k: &str, log: bool| {
         let name = pname(k).to_lowercase();
         let (lo, hi) = m.props.get(k).and_then(Val::range).ok_or_else(|| format!("not on the chart “{}”: no {name}", chart_name(c)))?;
-        span(lo, hi, log).map(|s| s.0).ok_or_else(|| format!("not on the chart “{}”: {name} is not above zero", chart_name(c)))
+        span(lo, hi, log).ok_or_else(|| format!("not on the chart “{}”: {name} is not above zero", chart_name(c)))
     };
     Ok([get(&c.x, c.log_x)?, get(&c.y, c.log_y)?])
+}
+
+/// The material's point on a chart in axis space (the centre of its ranges), or why it has none.
+fn point(m: &Material, c: &Chart) -> Result<[f64; 2], String> { spans(m, c).map(|[x, y]| [x.0, y.0]) }
+
+/// Does a material pass a chart's selections? With the rule "all", every corner of its range box must
+/// pass (the same rule as limits: the whole range), else its centre.
+fn chart_pass(m: &Material, c: &Chart, all: bool) -> Result<(), String> {
+    let [x, y] = spans(m, c)?;
+    let centre = [x.0, y.0];
+    for s in &c.sels {
+        on_chart(c, s, centre)?;
+        if all {
+            let corners = [[x.0 - x.1, y.0 - y.1], [x.0 - x.1, y.0 + y.1], [x.0 + x.1, y.0 - y.1], [x.0 + x.1, y.0 + y.1]];
+            if let Some(e) = corners.iter().find_map(|p| on_chart(c, s, *p).err()) { return Err(format!("partly {e}")) }
+        }
+    }
+    Ok(())
 }
 
 /// Does a point pass the chart's selection? Err gives the reason it fails.
@@ -182,6 +205,10 @@ fn weights_name(ws: &[Weight]) -> String {
 
 pub fn run(db: &Db, pr: &Project) -> Results {
     let st = &pr.stages;
+    // Selection on sourced or verified values only: the others are gaps.
+    let min = match st.quality.as_str() { "sourced" => 1, "verified" => 2, _ => 0 };
+    let only;
+    let db = if min > 0 { only = db.at_least(min); &only } else { db };
     let charts: Vec<&Chart> = pr.charts.iter().filter(|c| !c.sels.is_empty() && c.kind != "bar").collect();
     // The ranking line: the chosen one, else the first line of any chart.
     let line_of = |c: &Chart, k: usize| match c.sels.get(k) { Some(ChartSel::Line { slope, above, .. }) => Some((*slope, *above)), _ => None };
@@ -202,7 +229,7 @@ pub fn run(db: &Db, pr: &Project) -> Results {
             k += 1;
         }
         for c in &charts {
-            match point(m, c).and_then(|p| c.sels.iter().try_for_each(|s| on_chart(c, s, p))) { Ok(()) => stages[k].pass += 1, Err(e) => fails.push(e) }
+            match chart_pass(m, c, st.rule == "all") { Ok(()) => stages[k].pass += 1, Err(e) => fails.push(e) }
             k += 1;
         }
         if !st.exclude.is_empty() {
@@ -227,7 +254,9 @@ pub fn run(db: &Db, pr: &Project) -> Results {
         _ => std::cmp::Ordering::Equal,
     }).then_with(|| a.name.cmp(&b.name)));
     let best = rows.first().filter(|r| r.pass).and_then(|r| r.index);
-    for (k, r) in rows.iter_mut().enumerate().filter(|(_, r)| r.pass) {
+    let ranked = by_weight || rank.is_some();
+    for (k, r) in rows.iter_mut().enumerate().filter(|(_, r)| r.pass && ranked && r.index.is_some()) {
+        // Rows with an index sort first among those that pass, so k + 1 counts only ranked rows.
         r.rank = Some(k + 1);
         r.ratio = match (r.index, best) { (Some(i), Some(b)) if b != 0.0 && i != 0.0 => Some(if above { i / b } else { b / i }).filter(|v| v.is_finite()), _ => None };
     }
@@ -237,5 +266,6 @@ pub fn run(db: &Db, pr: &Project) -> Results {
         ChartSel::Line { slope, x, y, .. } => Some(LineVal { chart: c.id, k, name: self::index_name(c, *slope), value: index_at(c, *slope, t(*x, c.log_x)?, t(*y, c.log_y)?) }),
         _ => None,
     })).collect();
-    Results { total: rows.len(), pass, stages, rows, index_name, rank_chart: rank.map_or(0, |r| r.0.id), rank_line: rank.map_or(0, |r| r.1), lines }
+    let mass_index = rank.is_some_and(|(c, _, (slope, a))| a && slope > 0.0 && c.log_x && c.log_y && c.x == "rho" && c.y != "rho");
+    Results { total: rows.len(), pass, stages, rows, index_name, rank_chart: rank.map_or(0, |r| r.0.id), rank_line: rank.map_or(0, |r| r.1), lines, higher_better: above, mass_index }
 }

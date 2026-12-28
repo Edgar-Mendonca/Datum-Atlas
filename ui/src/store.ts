@@ -23,6 +23,15 @@ export const propOf = (key: string) => db().props.find(p => p.key === key) ?? fo
 /** Properties with values to chart, rank or limit by: the built-in ones that have data, then your formulas. */
 export const chartProps = () => [...db().props.filter(q => q.kind === "range" && db().materials.some(m => m.props[q.key])), ...formulaProps()];
 export const srcOf = (id: string) => db().sources.find(s => s.id === id);
+/** A value's quality level (the engine's Db::level): 0 typical, 1 sourced, 2 verified. */
+const SOURCED = ["handbook", "government", "open-dataset", "datasheet", "university", "paper", "user"];
+export const LEVELS = ["typical", "sourced", "verified"];
+export const levelOf = (m: { props: Record<string, any[]>; checked?: string[]; user?: boolean }, k: string): number => {
+  const v = m.props[k]; if (!v) return 0;
+  if (m.checked?.includes(k)) return 2;
+  const kind = srcOf(String(v[v.length === 4 ? 2 : v.length - 1]))?.kind ?? "";
+  return SOURCED.includes(kind) || (m.user && !kind) ? 1 : 0;
+};
 /** The design goals (engine table), loaded once. */
 export const [goals, setGoals] = createSignal<Goal[]>([]);
 

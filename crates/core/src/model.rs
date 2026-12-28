@@ -315,6 +315,9 @@ pub struct Stages {
     pub rule: String,
     /// "fail": materials without the value fail; "flag": they pass, marked "no data".
     pub missing: String,
+    /// Which values selection uses: "all"; "sourced" (sourced and verified values only); "verified"
+    /// (only values checked against their source). The others count as missing.
+    pub quality: String,
     /// The chart whose index line ranks the results (0: the first chart with a line), and which of
     /// its lines.
     pub rank_chart: u32,
@@ -326,7 +329,7 @@ pub struct Stages {
 
 impl Default for Stages {
     fn default() -> Self {
-        Self { limits: vec![], exclude: vec![], rule: "mean".into(), missing: "fail".into(), rank_chart: 0, rank_line: 0, ranking: "line".into(), weights: vec![] }
+        Self { limits: vec![], exclude: vec![], rule: "mean".into(), missing: "fail".into(), quality: "all".into(), rank_chart: 0, rank_line: 0, ranking: "line".into(), weights: vec![] }
     }
 }
 

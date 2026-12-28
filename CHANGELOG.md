@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.3.31 — 2026-12-28
+
+The first of four releases that fix what could mislead (from the deep audit, PLAN-0.10): selection and the eco audit.
+
+**Selection**
+- **A rank only with an index.** A material that passes but has no value for a weighted property is no longer given a rank number; it says *not ranked*. With no selection line and no weights nothing is ranked, and the results are listed by name.
+- **One rule for ranges, for every stage.** *A range passes on its typical value* or *its whole range* now applies to chart selections too, not only to limits: with the whole range, every corner of a material's box of ranges must pass a line, a box or a shape, and the reason says it is *partly* below the line. The choice moved to the top of the Stages page.
+- A limit on a property that does not exist fails, rather than passing silently.
+
+**Eco audit**
+- **A missing value is never counted as zero.** An option with a part that has no material, a material with no embodied energy or CO₂, or an unknown process shows its totals as **≥** a known part, with a note of what is missing.
+- Such an option is **not compared** with the others: no break-even, and the break-even chart waits until every option is complete. A missing end-of-life credit is said on the net value.
+- **Greener substitutes** follow the index's own direction (lower can be better) and compare CO₂ for the same job only for a minimum-mass index, recognised from the chart's axes rather than from the index's symbol.
+
+**Quality of a value**
+- Every value has a level: **typical** (a textbook range, an estimate, or calculated), **sourced** (a specific handbook, report, dataset, datasheet or paper, or your own data) or **verified** (checked against its source, ✓). The datasheet shows it and Library › Sources counts them.
+- **Values used** on the Stages page: all, sourced and verified only, or verified only; the others count as missing.
+- The README said 73 values were checked; the data holds 30 (the count fell in the 0.3.22 clean-up). Corrected, and a test now keeps the number true.
+
+**Also**
+- CI runs on Linux and Windows.
+- The Heat treatment module is built but stays planned until 0.3.35, while its formulas are checked against their papers. 28 steels and stainless steels have their composition on the datasheet, from NBS Monograph 88 and NIST and NASA reports.
+
+**Checked**
+- Engine tests: ranks only with an index and without holes, nothing ranked without a ranking; fewer pass with the whole-range rule on a chart and the reason says *partly*; an unknown limit fails; an eco option with a gap counts it, is not compared and has no break-even; an unknown process is a gap; substitutes in a lower-is-better direction; the beam template's index is a minimum-mass index; levels add up and the README count matches the data; selection on verified values only.
+- UI tests: the rules on the Stages page, fewer passing with verified values only, levels on the datasheet, counts on Sources.
+
 ## 0.3.30 — 2026-12-26
 
 The last of five releases that make the window clearer: Atlas fits a laptop screen and works from the keyboard.

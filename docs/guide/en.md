@@ -195,8 +195,13 @@ A material passes when it passes **every stage**.
 
 **Add a limit**, choose a property and type a minimum, a maximum or both, in the units shown. A yes/no property (recyclable, combustible…) is a tick; a rating (fresh water, weak acids, UV light, fire resistance, castability, machinability, weldability) takes the lowest rating that will do.
 
-- **A range passes on** its typical (mean) value, or only if the **whole range** passes.
 - **Materials without the value** fail, or pass marked **no data**.
+
+Two choices at the top of the Stages page apply to every stage, limits and charts alike:
+- **A range passes on** its typical (mean) value, or only if the **whole range** passes. On a chart, the whole range is the material's box of ranges: every corner must be on the right side of a line, or inside a box or shape. The reason then says it is *partly* below the line.
+- **Values used:** all values, sourced and verified values only, or verified values only (see *Quality of a value*). Values below the chosen level count as missing.
+
+Only materials with a value of the index are ranked. A material that passes but has no value for a weighted property says *not ranked*; with no selection line and no weights, nothing is ranked and the results are listed by name.
 
 ### Selections on a chart
 
@@ -234,11 +239,20 @@ Below them, every material that fails says why: *below the selection line on "Yo
 1. **Greener substitutes**, **Eco audit** (adds it to the audit) and **Copy as my material**.
 2. **The facts:** designations, other names, typical uses, notes, how it fares in the selection, and its status (draft, or how many values were checked).
 3. **The micrograph:** a real micrograph of the material with its source, when an open-licence one exists (none yet: the box says so). **Typical structure** opens the Microstructure module on the material.
-4. **The values**, grouped (general, mechanical, thermal, electrical, durability, processing, eco, derived), each with its unit and the number of its reference; ✓ marks a checked value; *no data* is a gap.
+4. **The values**, grouped (general, mechanical, thermal, electrical, durability, processing, eco, derived), each with its unit, the number of its reference and its level: *typical*, *sourced* or ✓ *verified*; *no data* is a gap.
 
 The references at the bottom give each source: its title, publisher, year, licence and link. The **Sources** page lists every source, its kind and licence; click one to see which materials and values cite it.
 
 ![Sources: open and public sources only.](img/sources.png)
+
+### Quality of a value
+
+Every value has a level, shown on the datasheet and counted on Library › Sources:
+- **Typical:** a textbook range, an estimate, or a value calculated from other values. Good for a first look and for teaching, not for a design.
+- **Sourced:** from a specific handbook, government report, open dataset, datasheet or paper, or your own data.
+- **Verified (✓):** checked against its source, value by value.
+
+A level says where a value comes from, not that it suits your design: a sourced range is still a typical range for that grade, not a guaranteed minimum.
 
 ## Microstructure: typical structures
 
@@ -497,6 +511,8 @@ The eco audit adds up the energy and CO₂ of a product through its life: making
 Below the parts, **Transport** takes legs by sea, rail, road or air with their distances, and **Use** is either **Powered** (kW, hours a day, days a year, on the electricity grid chosen at the top) or **Carried in a vehicle** (the fuel to carry the product's own mass, for the distance travelled a year), for a life in years.
 
 ![Two options side by side: where a lighter design pays back.](img/eco-options.png)
+
+When a value is missing from an option (a part with no material, a material with no embodied energy or CO₂, a process that is not known), its totals are shown as **≥** a known part, with a note of what is missing. Such an option is not compared with the others and has no break-even until the gaps are filled: a missing value is never counted as zero.
 
 With two or more options, **Options side by side** compares them phase by phase, and the chart draws each option's CO₂ against years of use: what it costs to make is where its line starts, and the use phase is its slope. Where the lines cross, the options **break even**.
 

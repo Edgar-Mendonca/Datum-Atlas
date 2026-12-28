@@ -28,7 +28,7 @@ export type ChartSel = { Line: Line } | { Box: { x0: number; x1: number; y0: num
 export interface Chart { id: number; name: string; x: string; y: string; logX: boolean; logY: boolean; hull: string; labels: boolean; hidden: string[]; guides: number[]; sels: ChartSel[]; goal: string; kind: string; best: boolean; style: string; moved: Record<string, [number, number]> }
 export interface Weight { prop: string; w: number; high: boolean }
 export interface Limit { prop: string; min: number | null; max: number | null; flag: boolean | null; rating: string | null; goal: boolean }
-export interface Stages { limits: Limit[]; exclude: string[]; rule: string; missing: string; rankChart: number; rankLine: number; ranking: string; weights: Weight[] }
+export interface Stages { limits: Limit[]; exclude: string[]; rule: string; missing: string; quality: string; rankChart: number; rankLine: number; ranking: string; weights: Weight[] }
 /** A property of your own: a formula of other properties, saved with the project; its key is "f:" + name. */
 export interface Formula { name: string; expr: string; unit: string; log: boolean }
 export interface Project { format: number; name: string; notes: string; charts: Chart[]; stages: Stages; nextId: number; ui: any; formulas: Formula[]; compare: string[]; radar: string[]; eco: Eco; process: ProcSel; tensile: import("./testing").Tensile; lab: import("./lab").Lab }
@@ -39,9 +39,9 @@ export interface EcoPart { name: string; material: string; mass: number; qty: nu
 export interface EcoOpt { name: string; parts: EcoPart[]; legs: { mode: string; km: number }[]; use: { kind: string; kw: number; hours: number; days: number; vehicle: string; km: number }; years: number }
 export interface Eco { options: EcoOpt[]; grid: string }
 export interface Val2 { mj: R2; co2: R2 }
-export interface EcoOut { name: string; mass: number; phases: Val2[]; total: Val2; net: Val2; fixed: R2; rate: R2; dominant: string; advice: string; notes: string[];
+export interface EcoOut { name: string; mass: number; phases: Val2[]; total: Val2; net: Val2; fixed: R2; rate: R2; dominant: string; advice: string; notes: string[]; /** Values missing from the total [energy, CO₂]; the net also lacks eolGaps end-of-life credits. */ gaps: [number, number]; eolGaps: number;
   parts: { name: string; material: string; mass: number; materialV: Val2; make: Val2; eol: Val2 }[] }
-export interface Audit { options: EcoOut[]; breakeven: { a: number; b: number; mjYears: number | null; co2Years: number | null }[]; grid: string }
+export interface Audit { options: EcoOut[]; breakeven: { a: number; b: number; mjYears: number | null; co2Years: number | null; incomplete: boolean }[]; grid: string }
 export interface Factor { id: string; name: string; mj: R2; co2: R2; kwh: R2 | null; src: string; note: string }
 export interface EcoData { gridMj: R2; gridMjNote: string; processes: Factor[]; machining: Factor; transport: Factor[]; vehicles: Factor[]; grid: Factor[]; eol: { collect: R2; burnEff: R2; downcycle: R2; src: string; note: string } }
 /** Process selection (crates/core process.rs). */
